@@ -97,12 +97,12 @@ describe('the ceiling covers the whole flat (no hole at the top)', () => {
     expect(holes.slice(0, 5)).toEqual([]);
   });
 
-  it('the strip in front of the Chambre 2 placard, between the polygons of Chambre 2 and of the hall, is under the ceiling and over a floor', () => {
-    // the stub now meets w-sejour-entree (east face x 4.54), so the strip runs from there to w-ch2-south (x 5.795)
-    const strip = [[4.6, 4.155], [5.0, 4.16], [5.5, 4.15], [5.7, 4.14]] as const;
+  it('the Chambre 2 placard pocket belongs to the hall: in a room, under the ceiling and over a floor', () => {
+    // surveyed: the hall wardrobe (x 4.433-5.843, y 4.025-4.635) is part of the Entrée polygon, so no strip between rooms is left there
+    const pocket = [[4.5, 4.3], [5.0, 4.1], [5.5, 4.3], [5.8, 4.6]] as const;
     const floor = coverage(floors);
-    for (const [x, z] of strip) {
-      expect(habitable.some((r) => pointInPolygon([x, z], r.polygon)), `(${x}, ${z}) is in no room`).toBe(false);
+    for (const [x, z] of pocket) {
+      expect(habitable.some((r) => r.id === 'entree' && pointInPolygon([x, z], r.polygon)), `(${x}, ${z}) is in the Entrée`).toBe(true);
       expect(under(x, z), `ceiling at (${x}, ${z})`).toBe(true);
       expect(floor(x, z), `floor at (${x}, ${z})`).toBe(true);
     }
@@ -151,8 +151,8 @@ describe('the ceiling covers the whole flat (no hole at the top)', () => {
     for (const owner of ceilings.owners) expect(scene.rooms.some((r) => r.id === owner.entityId), owner.entityId).toBe(true);
     const { gaps } = slabPieces(scene);
     expect(gaps.length).toBeGreaterThan(0);
-    // The strip is nearest to Chambre 2 (its polygon ends 7 cm away) or to the hall; either way a real room.
-    for (const g of gaps) expect(['ch2', 'entree', 'sejour']).toContain(g.roomId);
+    // The remaining slack (the corner where w-te-south meets w-sdb-east-upper) is nearest to the bathroom; either way a real room.
+    for (const g of gaps) expect(['ch2', 'entree', 'sejour', 'sdb']).toContain(g.roomId);
   });
 
   it('leaves an open courtyard open: an enclosed void larger than MAX_GAP_AREA_M2 is not slack', () => {

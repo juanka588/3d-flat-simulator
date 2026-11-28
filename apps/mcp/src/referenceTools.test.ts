@@ -91,7 +91,7 @@ describe('generate_reference (mode reference)', () => {
     await call(client, { roomId: 'wc', styleId: 'french-parisian', view: 'main' });
     const p = fake.generated[0]!;
     expect(p.prompt).toMatch(/Openings \(keep exactly/);
-    expect(p.prompt).toMatch(/hand basin/);
+    expect(p.prompt).toMatch(/shelf unit/); // the surveyed WC: toilet and an open shelf unit, no hand basin
     expect(p.prompt).toMatch(/no window, no skylight and no extra door/);
     expect(p.prompt).not.toMatch(/haussmann/i);
     expect(p.negativePrompt).toMatch(/skylight/);

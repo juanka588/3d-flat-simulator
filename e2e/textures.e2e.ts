@@ -118,8 +118,8 @@ const steadyCalls = async (page: Page) => {
 test('the default Charme load fetches exactly the texture sets the flat uses, once, and nothing else from the library', async ({ page }) => {
   await idle(page);
   const slugsInUse = usedTextureSlugs(charmeFlat);
-  // (The bathroom floor is beige limestone tiles since the real-fittings fixture, 2b00eb8.)
-  expect(slugsInUse).toEqual(['parquet-light-oak', 'tile-grey-large', 'tile-limestone-beige', 'turf-artificial-green']);
+  // (The bathroom and WC floors are grey-taupe wood-look plank tiles on the planks set since the survey; limestone stays defined, unused.)
+  expect(slugsInUse).toEqual(['parquet-light-oak', 'planks-honey-oak', 'tile-grey-large', 'turf-artificial-green']);
   // Plus the sets the fittings' finishes use (M5R): each set's three maps exactly once, nothing unrelated.
   const sets = mapsBySet(webpRequests);
   const items = itemTextureSlugs();

@@ -37,9 +37,9 @@ const user = { kind: 'user' as const, name: 'u' };
 const llm = { kind: 'llm' as const, name: 'claude' };
 const env = (cmd: Command) => makeEnvelope(cmd, { id: `u-${++n}`, ts: 1000 + n, author: user });
 const north = (deg: number): Command => ({ type: 'site.set', site: { northAngle: deg } });
-// A locked item of the Charme scene to move: the placard of Chambre 1 is boxed in between the door swing (west) and the 45 cm column w-ch1-column (east),
-// so it slides north off the wall (the placard of Chambre 2 fills its niche exactly).
-const moveLocked = (y: number): Command => ({ type: 'item.move', id: 'placard-ch1', position: [8.71, y] });
+// A locked item of the Charme scene to move: the placard of Chambre 1 is boxed in between w-placard-ch1-west (face x 7.82) and the 55 cm column w-ch1-column (face x 9.50): the surveyed placard is 1.67 m wide at x 8.655,
+// so it has 1 cm of slack and slides north (x 8.66, 5 mm east of where it is) off the wall (the placard of Chambre 2 fills its niche exactly).
+const moveLocked = (y: number): Command => ({ type: 'item.move', id: 'placard-ch1', position: [8.66, y] });
 
 describe('undo-to is all-or-nothing', () => {
   it('an LLM undo-to that would pass a locked item changes nothing; the user can do it', async () => {

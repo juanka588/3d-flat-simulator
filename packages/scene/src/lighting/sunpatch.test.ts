@@ -278,10 +278,10 @@ describe('Charme 3205 sunlight hours with the neighbouring buildings', () => {
 
   it('matches the reference table in docs/photometry.md', () => {
     expect(round(without('2026-03-21'))).toMatchObject({ sejour: 5.5, alcove: 0, ch1: 0, ch2: 0 });
-    expect(round(without('2026-06-21'))).toMatchObject({ sejour: 7.5, alcove: 3.33, ch2: 2.17, ch1: 2.5 });
+    expect(round(without('2026-06-21'))).toMatchObject({ sejour: 7.5, alcove: 3.5, ch2: 2, ch1: 2.5 }); // surveyed windows (win-alcove x 1.55, win-ch2 x 6.05)
     expect(round(without('2026-12-21'))).toMatchObject({ sejour: 3.33, alcove: 0, ch1: 0, ch2: 0 });
     expect(round(withCtx('2026-03-21'))).toMatchObject({ sejour: 3.5, alcove: 0, ch1: 0, ch2: 0 });
-    expect(round(withCtx('2026-06-21'))).toMatchObject({ sejour: 6.17, alcove: 3.33, ch2: 2, ch1: 2 });
+    expect(round(withCtx('2026-06-21'))).toMatchObject({ sejour: 6.33, alcove: 3.5, ch2: 1.83, ch1: 2 });
     expect(round(withCtx('2026-12-21'))).toMatchObject({ sejour: 0.5, alcove: 0, ch1: 0, ch2: 0 });
   });
   it('context never adds sun, and the host cut-away does not block the flat itself', () => {

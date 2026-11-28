@@ -11,17 +11,13 @@ if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 const flat: Scene = parsed.scene;
 
 /**
- * The placard of Chambre 2 is a closet in the wall thickness: Chambre 2's polygon keeps it (the official 11.13 m2 includes
- * it) but its doors open onto the Entrée, so neither room has a wall along the closet front; same for the TE cupboard in the
- * hall. These two `room-edge-unwalled` warnings are expected, plus one `opening-near-junction`: the side wall of the
- * Chambre 1 placard (w-placard-ch1-west) is door-ch1's jamb on w-ch1-south, so the door sits at a junction by design.
- * Nothing else is a warning. The TE cupboard in the SDB corner
- * belongs to the Entrée's polygon (it opens onto the hall), so it raises nothing.
+ * The placard of Chambre 2 is a closet pocket of the Entrée polygon (x 4.14-5.843, y 3.99-4.635), walled on three sides, with
+ * its doors on the hall face; the TE cupboard in the SDB corner is part of the Entrée polygon too. Neither raises a warning.
+ * The only warning is one `opening-near-junction`: the side wall of the Chambre 1 placard (w-placard-ch1-west) is door-ch1's
+ * jamb on w-ch1-south, so the door sits at a junction by design. Nothing else is a warning.
  */
 const PLACARD_CH2_WARNINGS = [
   { code: 'opening-near-junction', room: 'door-ch1' },
-  { code: 'room-edge-unwalled', room: 'ch2' },
-  { code: 'room-edge-unwalled', room: 'entree' },
 ];
 const warningsOf = (scene: Scene) => validateScene(scene).warnings.map((w) => ({ code: w.code, room: w.entityIds[0] }));
 
@@ -246,7 +242,7 @@ describe('built-in placard of Chambre 1 (M5.17, transcribed from the plan, locke
     const { min, max } = bounds(buildShell(flat, { items: buildItems }).items, id);
     expect(max[2]!).toBeCloseTo(face, 3);
     expect(max[1]! - min[1]!).toBeCloseTo(2.5, 3); // floor to ceiling
-    expect(max[2]! - min[2]!).toBeCloseTo(0.6, 3);
+    expect(max[2]! - min[2]!).toBeCloseTo(0.715, 3); // 71.5 cm deep (surveyed: the side wall w-placard-ch1-west)
     expect(max[1]!).toBeLessThanOrEqual(w.height + 1e-6);
 
     const poly = flat.rooms.find((r) => r.id === room)!.polygon;

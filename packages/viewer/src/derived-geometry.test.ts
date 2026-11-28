@@ -72,7 +72,7 @@ describe('party walls and what lies behind a door in one', () => {
     expect(geometry).not.toBeNull();
     const positions = geometry.getAttribute('position').array as Float32Array;
     const normals = geometry.getAttribute('normal').array as Float32Array;
-    // door-entry: w-landing (y 6.115, 17 cm), centre x 7.78, 0.9 wide; the hall is to the north (y < 6.03), the landing to the south.
+    // door-entry: w-landing (y 6.115, 17 cm), centre x 8.07 (offset 0.645 from its east end 8.715), 0.9 wide; the hall is to the north (y < 6.03), the landing to the south.
     expect(positions.length / 3).toBe(20);
     let minZ = Infinity;
     let maxZ = -Infinity;
@@ -84,8 +84,8 @@ describe('party walls and what lies behind a door in one', () => {
       minZ = Math.min(minZ, positions[v * 3 + 2]!);
       maxZ = Math.max(maxZ, positions[v * 3 + 2]!);
     }
-    expect(minX).toBeCloseTo(7.78 - 0.45, 2);
-    expect(maxX).toBeCloseTo(7.78 + 0.45, 2);
+    expect(minX).toBeCloseTo(8.07 - 0.45, 2);
+    expect(maxX).toBeCloseTo(8.07 + 0.45, 2);
     expect(minZ).toBeGreaterThan(6.115);
     expect(maxZ).toBeCloseTo(6.115 + 0.085 + 1.2, 2);
     // The winding agrees with the normals (a face seen from inside the box is a front face), and the faces look at the box's centre.

@@ -21,8 +21,8 @@ describe('newZoneRect', () => {
     const r = axisRect(p)!;
     expect(r.x1 - r.x0).toBeCloseTo(1, 9);
     expect(r.y1 - r.y0).toBeCloseTo(1, 9);
-    expect((r.x0 + r.x1) / 2).toBeCloseTo(8.5, 1); // the room runs 6.91 - 10.05
-    expect((r.y0 + r.y1) / 2).toBeCloseTo(2.2, 1);
+    expect((r.x0 + r.x1) / 2).toBeCloseTo(8.5, 1); // the room runs 6.91 - 10.05 x 0 - 4.565
+    expect((r.y0 + r.y1) / 2).toBeCloseTo(2.3, 1);
   });
 
   it('finds a free spot in a concave room and off existing zones', () => {
@@ -81,7 +81,7 @@ describe('dragZoneCorner', () => {
     expect(r.clamped).toBe(true);
     const rect = axisRect(r.polygon)!;
     expect(rect.x1).toBeCloseTo(10.05, 1);
-    expect(rect.y1).toBeCloseTo(4.42, 1);
+    expect(rect.y1).toBeCloseTo(4.565, 1);
     expect(zoneProblems(ch1.polygon, [{ id: 'z', polygon: r.polygon }])).toEqual([]);
   });
 

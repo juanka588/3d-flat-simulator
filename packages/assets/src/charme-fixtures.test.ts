@@ -41,7 +41,8 @@ const FIXTURE_ITEMS: Record<string, { generator: string; room: string }> = {
   'sdb-bathtub': { generator: 'bathtub', room: 'sdb' },
   'sdb-vanity-basin': { generator: 'washbasin', room: 'sdb' },
   'sdb-washing-machine-ll': { generator: 'washingMachine', room: 'sdb' },
-  'wc-handbasin': { generator: 'handBasin', room: 'wc' },
+  'wc-shelf-unit': { generator: 'bookshelf', room: 'wc' },
+  'kitchen-niche-shelf': { generator: 'bookshelf', room: 'sejour' },
   'sdb-bath-screen': { generator: 'bathScreen', room: 'sdb' },
   'wc-toilet': { generator: 'toilet', room: 'wc' },
   'te-electrical-panel': { generator: 'wardrobe', room: 'entree' },
@@ -59,7 +60,6 @@ const FIXTURE_ITEMS: Record<string, { generator: string; room: string }> = {
   'heat-ch2-east': { generator: 'radiator', room: 'ch2' },
   'heat-sejour-east': { generator: 'radiator', room: 'sejour' },
   'heat-sdb-towel': { generator: 'radiator', room: 'sdb' },
-  'heat-sdb-towel-2': { generator: 'radiator', room: 'sdb' },
   'sdb-towel-shelves': { generator: 'kitchenWall', room: 'sdb' },
 };
 
@@ -129,7 +129,7 @@ function placardMesh() {
 }
 
 describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', () => {
-  const doorFrom = () => wall('w-ch2-south').start[0] + 0.52 - 0.4;
+  const doorFrom = () => wall('w-ch2-south').start[0] + scene.openings.find((x) => x.id === 'door-ch2')!.offset - 0.4;
 
   it('is a sliding wardrobe whose doors face south (+y) onto the Entrée, listed as hall storage and not as bedroom storage', () => {
     const it = item('placard-ch2');
@@ -145,10 +145,10 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
     const back = wall('w-placard-ch2-back');
     const east = wall('w-placard-ch2-east');
     const stub = wall('w-ch2-south-west');
-    const sejour = wall('w-sejour-ch2');
-    // the footprint is the cavity: no gap to the three walls (back, séjour side, east side), stopping at the stub's back face
+    const filler = wall('w-placard-ch2-west');
+    // the footprint is the cavity: no gap to the three walls (back, west filler, east side), stopping at the stub's back face
     near(r.minY, back.start[1] + back.thickness / 2);
-    near(r.minX, sejour.start[0] + sejour.thickness / 2);
+    near(r.minX, filler.start[0] + filler.thickness / 2); // 4.433: the 36 cm filler wall between the séjour wall and the closet
     near(r.maxX, east.start[0] - east.thickness / 2);
     near(r.maxY, stub.start[1] - stub.thickness / 2);
     // the doors stand on the hall face of the south wall, spanning the hall-facing opening: from the séjour wall's east face
@@ -162,14 +162,15 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
     near(m.max[2]!, hallFace, 2e-3);
     near(m.doorMinX, doorSpan[0], 2e-3);
     near(m.doorMaxX, doorSpan[1], 2e-3);
-    expect(r.maxX - r.minX).toBeGreaterThan(1.6); // wider than the doors: the shelves reach the hidden part behind the stub and the séjour wall
-    // it is carved out of the kept polygon of Chambre 2 (official area 11.13 m2 includes the closet); only its front 3.5 cm
-    // lie in the wall thickness, and none of it is in the Entrée
+    expect(r.maxX - r.minX).toBeGreaterThan(doorSpan[1] - doorSpan[0]); // wider than the doors (1.41 m against 1.173 m): the shelves reach the hidden part behind the jamb
+    // the surveyed closet is a pocket of the Entrée polygon (x 4.433-5.843, y 4.025-4.635): all of it is inside the Entrée, and
+    // it reaches Chambre 2's south edge (4.565, the stub's back face) without entering Chambre 2 (whose placard-side part ends at y 3.955)
     const ch2 = scene.rooms.find((x) => x.id === 'ch2')!.polygon;
-    for (const p of r.pts.filter((q) => q[1] < 4)) expect(pointInPolygon(p, ch2, 1e-6)).toBe(true);
     const entree = scene.rooms.find((x) => x.id === 'entree')!.polygon;
-    for (const p of r.pts) expect(pointInPolygon(p, entree, 1e-9) && p[1] > 4.19 + 1e-9).toBe(false);
-    expect(Math.max(...ch2.map((q) => q[1])) - r.maxY).toBeLessThan(0.04);
+    for (const p of r.pts) expect(pointInPolygon(p, entree, 1e-6)).toBe(true);
+    for (const p of r.pts) expect(pointInPolygon(p, ch2, 1e-9) && p[1] > 3.955 + 1e-9).toBe(false);
+    near(Math.max(...ch2.map((q) => q[1])), r.maxY);
+    near(hallFace - r.maxY, stub.thickness); // the hall face (the doors) is only the 7 cm wall thickness further
   });
 
   it('placard of Chambre 1: its west side is the wall w-placard-ch1-west, flush with the door jamb, and it touches it, the column and w-ch1-south without overlap', () => {
@@ -192,7 +193,7 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
     near(r.maxX, column.start[0] - column.thickness / 2);
     near(r.maxY, south.start[1] - south.thickness / 2);
     near(r.minY, side.end[1]); // the side wall is as deep as the closet: it ends at the closet back
-    expect(r.maxX).toBeGreaterThan(r.minX + 1.7);
+    expect(r.maxX).toBeGreaterThan(r.minX + 1.65); // surveyed niche 1.68 m (RoomPlan opening 1.63 m to the column)
     for (const w of scene.walls) expect(penetration(r.pts, wallRect(w.id)), w.id).toBeLessThan(1e-3);
     const mesh = item('placard-ch1').mesh;
     expect(mesh?.kind === 'parametric' && mesh.params.w).toBeCloseTo(r.maxX - r.minX, 6); // dims and mesh params agree
@@ -200,7 +201,7 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
 
   it('touches its walls without overlapping them, in the built mesh too', () => {
     const r = rect('placard-ch2');
-    for (const id of ['w-ch2-south-west', 'w-placard-ch2-back', 'w-placard-ch2-east', 'w-ch2-south', 'w-sejour-entree', 'w-sejour-ch2']) {
+    for (const id of ['w-ch2-south-west', 'w-placard-ch2-back', 'w-placard-ch2-east', 'w-placard-ch2-west', 'w-ch2-south', 'w-sejour-entree', 'w-sejour-ch2']) {
       expect(penetration(r.pts, wallRect(id)), id).toBeLessThan(1e-3);
     }
     const shell = buildShell(scene, { items: buildItems }).items;
@@ -240,12 +241,12 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
     expect([...byMaterial.keys()].filter((m) => m !== ITEM_MATERIALS.white && m !== ITEM_MATERIALS.aluminium)).toHaveLength(1);
   });
 
-  it('leaves door-ch2 exactly where it was (world centre x = 6.315) with the same swing, clear of the closet', () => {
+  it('keeps door-ch2 at its surveyed place (world centre x = 6.41) with its swing, clear of the closet', () => {
     const w = wall('w-ch2-south');
     const o = scene.openings.find((x) => x.id === 'door-ch2')!;
-    near(w.start[0] + o.offset, 6.315);
+    near(w.start[0] + o.offset, 6.41);
     expect(o).toMatchObject({ width: 0.8, hinge: 'end', swing: 'left', wallId: 'w-ch2-south' });
-    expect(w.end).toEqual([6.875, 4.155]);
+    expect(w.end).toEqual([6.875, 4.6]);
     // the hinge is on the far side: the leaf (0.8 m) cannot reach the closet, and the doorway span starts at its east jamb
     const hinge = w.start[0] + o.offset + o.width / 2;
     expect(hinge - rect('placard-ch2').maxX).toBeGreaterThan(o.width);
@@ -254,48 +255,51 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
     for (const z of zones) expect(penetration(rect('placard-ch2').pts, z.polygon), z.kind).toBeLessThan(1e-3);
   });
 
-  it('the stub keeps the séjour wall closed and every wall segment is a straight, doorless piece except the door segment', () => {
+  it('the filler wall closes the séjour wall: it ends at the closet back, the back wall continues it, and the stub starts inside the filler', () => {
     const stub = wall('w-ch2-south-west');
-    expect(stub.start).toEqual(wall('w-sejour-ch2').end); // continues the séjour/Chambre 2 wall's end
+    const filler = wall('w-placard-ch2-west');
+    expect(wall('w-placard-ch2-back').start).toEqual(wall('w-sejour-ch2').end); // the back wall continues the séjour/Chambre 2 wall's end (4.105, 3.99)
+    expect(stub.start[0]).toBeGreaterThan(filler.start[0] - filler.thickness / 2); // the stub's west end is buried in the filler wall
+    expect(stub.start[0]).toBeLessThan(filler.start[0] + filler.thickness / 2);
     expect(scene.openings.filter((o) => o.wallId.startsWith('w-placard-ch2') || o.wallId === 'w-ch2-south-west')).toEqual([]);
   });
 });
 
 describe('kitchen (CUISINE), transcribed from the plan', () => {
-  it('lines up along the south wall, east to west: fridge, sink, induction hob, black end panel, oven column, larder column, none overlapping', () => {
-    const order = ['kitchen-sink-tri', 'kitchen-cooktop-cui', 'kitchen-end-panel', 'kitchen-oven-column', 'kitchen-larder-column'];
+  it('lines up along the south wall, east to west: fridge, sink, induction hob, base unit, black end panel, oven column, larder column, none overlapping', () => {
+    const order = ['kitchen-sink-tri', 'kitchen-cooktop-cui', 'kitchen-base-west', 'kitchen-end-panel', 'kitchen-oven-column', 'kitchen-larder-column'];
     const rs = order.map(rect);
     expect(rect('kitchen-fridge-f').minX).toBeGreaterThan(rs[0]!.maxX); // the fridge stands east of the run (left when facing the wall)
     for (let i = 0; i < rs.length - 1; i++) near(rs[i]!.minX, rs[i + 1]!.maxX); // each ends exactly where the next begins, no gap and no overlap
-    near(rs[4]!.minX, 0); // the larder reaches the west wall (balcony side)
+    near(rs[5]!.minX, 0); // the larder reaches the west wall (balcony side)
     for (const r of rs) near(r.maxY, 8.28);
-    // 240 cm kit does not fit: the plan holds 291 cm between the west wall and the 80 cm column, columns take 104 cm
-    expect(rs[0]!.maxX - rs[2]!.minX).toBeCloseTo(1.87, 9); // sink + hob + end panel: the run the plan can hold
+    // the survey holds 3.145 m between the west wall and the column; the two tall columns take 1.2 m
+    expect(rs[0]!.maxX - rs[3]!.minX).toBeCloseTo(1.945, 9); // sink + hob + base unit + end panel: the run the survey can hold
     // the base run is a worktop at 0.9; the wall run (units + niche) sits above, ending at the same x as the end panel
     const wall1 = rect('kitchen-wall-niche');
     near(wall1.minX, rect('kitchen-end-panel').maxX);
     near(rect('kitchen-wall-est-1').minX, wall1.maxX);
     near(rect('kitchen-wall-est-2').maxX, rs[0]!.maxX);
     expect(item('kitchen-wall-niche').mesh).toMatchObject({ params: { niches: 4, finish: 'dark' } });
-    near(item('kitchen-wall-niche').elevation + item('kitchen-wall-niche').dims!.h, 2.0);
+    near(item('kitchen-wall-niche').elevation + item('kitchen-wall-niche').dims!.h, 2.062);
     expect(item('kitchen-cooktop-cui').mesh).toMatchObject({ params: { style: 'induction' } });
     expect(item('kitchen-larder-column').mesh).toMatchObject({ params: { kind: 'larder' } });
     for (let a = 0; a < order.length; a++) for (let b = a + 1; b < order.length; b++) expect(penetration(rs[a]!.pts, rs[b]!.pts), `${order[a]} vs ${order[b]}`).toBeLessThan(1e-3);
     expect(penetration(rs[0]!.pts, wallRect('w-kitchen-column'))).toBeLessThan(1e-3);
   });
 
-  it('is one run along the south wall: cooktop CUI, then the sink with the TRI unit up to the 80 cm column by the niche wall (user)', () => {
+  it('is one run along the south wall: cooktop CUI, then the sink with the TRI unit up to the 76 cm column by the niche wall (user)', () => {
     const run = ['kitchen-cooktop-cui', 'kitchen-sink-tri'].map(rect);
     for (const r of run) {
       near(r.maxY, 8.28); // against the inner face of the south wall
       near(r.maxY - r.minY, 0.6);
     }
     near(run[0]!.maxX, run[1]!.minX);
-    near(run[0]!.maxX - run[0]!.minX, 0.63);
+    near(run[0]!.maxX - run[0]!.minX, 0.6);
     const column = wallRect('w-kitchen-column');
-    near(run[1]!.maxX, Math.min(...column.map((p) => p[0]))); // the sink ends at the column (80 x 60 cm, user)
+    near(run[1]!.maxX, Math.min(...column.map((p) => p[0]))); // the sink ends at the column (76.4 x 64 cm, surveyed)
     expect(wall('w-kitchen-column').structural).toBe(true);
-    near(run[1]!.maxX - run[1]!.minX, 1.22);
+    near(run[1]!.maxX - run[1]!.minX, 0.9);
     for (const id of ['kitchen-cooktop-cui', 'kitchen-sink-tri']) expect(item(id).dims!.h).toBeGreaterThanOrEqual(0.9); // one continuous worktop level (the sink's dims also count its mixer tap)
     for (const id of ['kitchen-cooktop-cui', 'kitchen-sink-tri']) expect(frontOf(item(id).rotation)[1]).toBeCloseTo(-1, 9); // fronts face north into the room
   });
@@ -303,12 +307,13 @@ describe('kitchen (CUISINE), transcribed from the plan', () => {
   it('has the fridge F in the recess under the new partition, against the east (niche) wall, door opening west', () => {
     const top = wall('w-fridge-top');
     expect(top.start).toEqual(wall('w-niche-west').start);
-    expect(top.end[0]).toBeCloseTo(3.08, 9);
+    expect(top.end[0]).toBeCloseTo(3.236, 9);
     expect(top).toMatchObject({ thickness: 0.07, height: 2.5 });
     const f = rect('kitchen-fridge-f');
-    near(f.minY, 6.615 + 0.035); // just below the partition
-    near(f.maxX, 3.71); // against the east wall
-    expect(f.minX).toBeGreaterThanOrEqual(3.08 - 1e-9);
+    near(f.minY - (top.start[1] + top.thickness / 2), 0.005); // 5 mm below the partition: the 66 cm fridge and the open shelf share the 1 m niche
+    expect(rect('kitchen-niche-shelf').minY - f.maxY).toBeGreaterThanOrEqual(0); // the shelf against the column, behind the fridge
+    near(f.maxX, 3.909); // against the east wall
+    expect(f.minX).toBeGreaterThanOrEqual(3.236 - 1e-9);
     expect(frontOf(item('kitchen-fridge-f').rotation)[0]).toBeCloseTo(-1, 9);
     expect(penetration(f.pts, wallRect('w-fridge-top'))).toBeLessThan(1e-3);
     // the recess is open on its west side and below the fridge: nothing else stands in front of the door
@@ -316,12 +321,12 @@ describe('kitchen (CUISINE), transcribed from the plan', () => {
     for (const id of Object.keys(FIXTURE_ITEMS)) if (id !== 'kitchen-fridge-f' && item(id).mount !== 'wall') expect(penetration(swept, rect(id).pts), id).toBeLessThan(1e-3);
   });
 
-  it('hangs two wall units over the sink so that the top of the kit is 2.00 m, above the worktop', () => {
+  it('hangs two wall units over the sink so that the top of the kit is 2.062 m, above the worktop', () => {
     for (const id of ['kitchen-wall-est-1', 'kitchen-wall-est-2']) {
       const it = item(id);
-      expect(it).toMatchObject({ mount: 'wall', elevation: 1.4 });
+      expect(it).toMatchObject({ mount: 'wall', elevation: 1.462 });
       expect(it.elevation).toBeGreaterThanOrEqual(0.9 + 0.5);
-      near(it.elevation + it.dims!.h, 2.0); // kit height 200 cm, floor to the top of the wall units (user)
+      near(it.elevation + it.dims!.h, 2.062); // floor to the top of the wall units: 43.8 cm below the 2.5 m ceiling (laser-measured)
       near(rect(id).maxY, 8.28);
       expect(it.elevation + it.dims!.h).toBeLessThan(wall('w-south').height);
     }
@@ -331,11 +336,11 @@ describe('kitchen (CUISINE), transcribed from the plan', () => {
 describe('bathroom and WC, transcribed from the plan', () => {
   it('puts the bathtub in the niche, long side against the niche wall, taps at the north end', () => {
     const t = rect('sdb-bathtub');
-    near(t.minX, 3.78);
-    near(t.maxX - t.minX, 0.7);
+    near(t.minX, wall('w-niche-west').start[0] + wall('w-niche-west').thickness / 2); // 3.979
+    near(t.maxX - t.minX, 0.71);
     near(t.maxY, 8.28);
     expect(t.maxY - t.minY).toBeGreaterThan(1.55);
-    expect(t.minY).toBeGreaterThanOrEqual(6.65 - 1e-9);
+    expect(t.minY).toBeGreaterThanOrEqual(wall('w-niche-north').start[1] + wall('w-niche-north').thickness / 2 - 1e-9); // 6.582
     expect(frontOf(item('sdb-bathtub').rotation)[0]).toBeCloseTo(1, 9); // long side faces east, into the room
     // taps at the north end: local +x is north at rotation 90
     expect(item('sdb-bathtub').mesh).toMatchObject({ params: { tapEnd: 'right' } });
@@ -343,25 +348,25 @@ describe('bathroom and WC, transcribed from the plan', () => {
 
   it('has the washbasin vanity beside the tub against the south wall facing north, and the LL washing-machine slot at the east wall', () => {
     const v = rect('sdb-vanity-basin');
-    near(v.minX, rect('sdb-bathtub').maxX);
+    near(v.minX - rect('sdb-bathtub').maxX, 0.026); // 2.6 cm between the tub's open side and the vanity (surveyed)
     near(v.maxY, 8.28);
     expect(frontOf(item('sdb-vanity-basin').rotation)[1]).toBeCloseTo(-1, 9);
     const ll = rect('sdb-washing-machine-ll');
-    near(ll.maxX, 6.39);
-    near(ll.maxY, 8.28);
+    near(wall('w-sdb-east').start[0] - wall('w-sdb-east').thickness / 2 - ll.maxX, 0.058); // surveyed: 5.8 cm off the east wall's inner face (6.618)
+    near(8.28 - ll.maxY, 0); // and flush with the south wall
     near(ll.maxX - ll.minX, 0.6);
     // the slot is reserved: it is a locked placeholder so the designer cannot put furniture there
     expect(item('sdb-washing-machine-ll').locked).toBe(true);
   });
 
-  it('puts the toilet against the east wall of the WC with at least 0.6 m free in front of it', () => {
+  it('puts the toilet against the east wall of the WC with at least 0.55 m free in front of it (surveyed: 0.59 m)', () => {
     const t = rect('wc-toilet');
     near(t.maxX, 10.05);
     expect(frontOf(item('wc-toilet').rotation)[0]).toBeCloseTo(-1, 9);
-    const wcWest = 8.77;
-    expect(t.minX - wcWest).toBeGreaterThanOrEqual(0.6);
+    const wcWest = 8.75;
+    expect(t.minX - wcWest).toBeGreaterThanOrEqual(0.55); // RoomPlan toilet 0.71 deep in a 1.30 m WC
     // the door-wc swing does not reach the toilet or its front strip
-    const strip: Vec2[] = [[t.minX - 0.6, t.minY], [t.minX, t.minY], [t.minX, t.maxY], [t.minX - 0.6, t.maxY]];
+    const strip: Vec2[] = [[t.minX - 0.55, t.minY], [t.minX, t.minY], [t.minX, t.maxY], [t.minX - 0.55, t.maxY]];
     expect(penetration(t.pts, wallRect('w-ch1-south'))).toBeLessThan(1e-3);
     for (const z of openingZones(scene).filter((x) => x.openingId === 'door-wc')) expect(penetration(t.pts, z.polygon), z.kind).toBeLessThan(1e-3);
     expect(penetration(strip, wallRect('w-wc-west'))).toBeLessThan(1e-3);
@@ -369,27 +374,27 @@ describe('bathroom and WC, transcribed from the plan', () => {
 
   it('recesses the electrical panel TE (a hall-facing cupboard) in the north-east corner of the SDB, front onto the Entrée', () => {
     const it = item('te-electrical-panel');
-    expect(it).toMatchObject({ roomId: 'entree', mount: 'floor', locked: true, rotation: 180, mesh: { params: { doors: 1, doorType: 'hinged', h: 2.5 } } }); // full height: the wall gap above it is closed
+    expect(it).toMatchObject({ roomId: 'entree', mount: 'floor', locked: true, rotation: 180, mesh: { params: { doors: 2, doorType: 'hinged', h: 2.5 } } }); // full height: the wall gap above it is closed
     expect(frontOf(it.rotation)[1]).toBeCloseTo(-1, 9); // front faces -y, onto the Entrée
     const r = rect('te-electrical-panel');
     const west = wall('w-te-west');
     const south = wall('w-te-south');
-    const east = wall('w-sdb-east');
+    const east = wall('w-sdb-east-upper');
     const north = wall('w-sdb-north');
-    const stub = wall('w-sdb-north-east');
-    // the gap of w-sdb-north is the cupboard front: 4.505 -> 5.95 keeps the door, the stub runs 6.39 -> 6.49
-    near(north.end[0], 5.95);
-    near(stub.start[0], 6.39);
-    near(stub.end[0], east.start[0]);
-    near(r.maxY - r.minY, 0.335);
-    near(r.minY, north.start[1]); // front flush with the wall axis, like placard-ch2: 3.5 cm behind the hall face
+    // w-sdb-north stops at the cupboard's west wall (its end is w-te-west's start), w-te-south runs east to the upper east wall
+    near(north.end[0], west.start[0]);
+    near(south.end[0], east.start[0]);
+    expect(scene.walls.find((w) => w.id === 'w-sdb-north-east')).toBeUndefined(); // the 7 cm stub no longer exists
+    near(r.maxY - r.minY, 0.302);
+    near(r.minY, north.start[1] - north.thickness / 2); // front flush with the hall face of w-sdb-north
     // snug inside the recess: against the west and south walls, and against the east wall's inner face
     near(r.minX, west.start[0] + west.thickness / 2);
     near(r.maxY, south.start[1] - south.thickness / 2);
     near(r.maxX, east.start[0] - east.thickness / 2);
-    for (const id of ['w-te-west', 'w-te-south', 'w-sdb-east']) expect(penetration(r.pts, wallRect(id)), id).toBeLessThan(1e-3);
-    // the cupboard sits between the recess walls, east of the SDB door span (5.1 to 5.9) and clear of its swing and the entry's
-    expect(r.minX).toBeGreaterThan(5.9);
+    for (const id of ['w-te-west', 'w-te-south', 'w-sdb-east-upper']) expect(penetration(r.pts, wallRect(id)), id).toBeLessThan(1e-3);
+    // the cupboard sits between the recess walls, east of the SDB door span (5.466 to 6.266) and clear of its swing and the entry's
+    const sdbDoor = scene.openings.find((o) => o.id === 'door-sdb')!;
+    expect(r.minX).toBeGreaterThan(north.start[0] + sdbDoor.offset + sdbDoor.width / 2);
     for (const z of openingZones(scene).filter((x) => x.openingId === 'door-sdb' || x.openingId === 'door-entry')) expect(penetration(r.pts, z.polygon), `${z.openingId} ${z.kind}`).toBeLessThan(1e-3);
     // 0.6 m of clear floor in front of it, in the Entrée
     const ctx = layoutContext(scene);
@@ -406,9 +411,9 @@ describe('structural columns: kitchen, Chambre 1 and SDB', () => {
   };
 
   it.each([
-    ['w-kitchen-column', 2.91, 3.71, 7.68, 8.28],
-    ['w-ch1-column', 9.6, 10.05, 3.82, 4.42],
-    ['w-sdb-column', 6.15, 6.39, 6.9, 7.66],
+    ['w-kitchen-column', 3.145, 3.909, 7.64, 8.28],
+    ['w-ch1-column', 9.5, 10.05, 3.897, 4.6],
+    ['w-sdb-column', 6.316, 6.967, 6.867, 7.68],
   ])('%s is a structural wall rectangle at x %f-%f, y %f-%f', (id, x0, x1, y0, y1) => {
     expect(wall(id).structural).toBe(true);
     const b = box(id);
@@ -420,9 +425,10 @@ describe('structural columns: kitchen, Chambre 1 and SDB', () => {
 
   it('the kitchen column fills the box between the sink and the bathroom niche wall; the dishwasher and the third wall unit are gone', () => {
     const b = box('w-kitchen-column');
-    near(b.maxX - b.minX, 0.8);
-    near(b.maxY - b.minY, 0.6);
+    near(b.maxX - b.minX, 0.764);
+    near(b.maxY - b.minY, 0.64);
     near(b.minX, rect('kitchen-sink-tri').maxX); // flush against the sink
+    near(b.maxX, wall('w-niche-west').start[0] - wall('w-niche-west').thickness / 2); // and against the niche wall's face (3.909)
     expect(scene.items.find((i) => i.id === 'kitchen-dishwasher-lv')).toBeUndefined();
     expect(scene.items.find((i) => i.id === 'kitchen-wall-est-3')).toBeUndefined();
     for (const id of ['kitchen-cooktop-cui', 'kitchen-sink-tri']) expect(penetration(rect(id).pts, b.pts), id).toBeLessThan(1e-3);
@@ -432,17 +438,17 @@ describe('structural columns: kitchen, Chambre 1 and SDB', () => {
     const b = box('w-ch1-column');
     near(b.minX, rect('placard-ch1').maxX); // fills the gap between the placard and the east wall
     near(b.maxX, wall('w-east').start[0] - wall('w-east').thickness / 2);
-    near(b.maxY, 4.42); // flush with the south edge of the Chambre 1 polygon
-    near(b.maxX - b.minX, 0.45);
+    near(b.maxY, wall('w-ch1-south').start[1]); // runs down to the axis of w-ch1-south (4.6), past the Chambre 1 polygon's south edge (4.565)
+    near(b.maxX - b.minX, 0.55);
     expect(penetration(rect('placard-ch1').pts, b.pts)).toBeLessThan(1e-3);
   });
 
-  it('the SDB column stands against the east wall, about 2 cm from the LL washing machine', () => {
+  it('the SDB column stands against the east wall, flush with the LL washing machine', () => {
     const b = box('w-sdb-column');
-    near(b.maxX, wall('w-sdb-east').start[0] - wall('w-sdb-east').thickness / 2); // against the inner face of w-sdb-east (6.39)
+    near(b.maxX, wall('w-sdb-east-upper').start[0] - wall('w-sdb-east-upper').thickness / 2); // against the inner face of w-sdb-east-upper (6.967)
     const ll = rect('sdb-washing-machine-ll');
-    near(b.maxY, 7.66);
-    near(ll.minY - b.maxY, 0.02, 1e-6); // washing machine stays about 2 cm south of the column
+    near(b.maxY, wall('w-sdb-east').start[1]); // its south face is where the lower east wall starts (7.68)
+    near(ll.minY - b.maxY, 0, 1e-6); // the 60 cm bay: the washing machine is flush between the column (7.68) and the south wall (8.28)
     expect(penetration(ll.pts, b.pts)).toBeLessThan(1e-3);
     // and it leaves the TE recess walls alone
     for (const id of ['w-te-west', 'w-te-south']) expect(penetration(box(id).pts, b.pts), id).toBeLessThan(1e-3);
@@ -452,7 +458,7 @@ describe('structural columns: kitchen, Chambre 1 and SDB', () => {
 describe('radiators (chauffage), from the home video and the user\'s wall list', () => {
   /** Seen from inside the room, facing the wall: `left` is the direction of the left end of the wall run, `limit` the coordinate of that end on the axis of `left`. */
   const RADIATORS = [
-    { id: 'heat-ch1-north', wall: 'w-north', room: 'ch1', kind: 'panel', front: [0, 1], left: [-1, 0], limit: 6.91, window: 'win-ch1' },
+    { id: 'heat-ch1-north', wall: 'w-north', room: 'ch1', kind: 'panel', front: [0, 1], left: [-1, 0], limit: 6.91, gap: 0.32, window: 'win-ch1' },
     { id: 'heat-alcove-north', wall: 'w-north', room: 'alcove', kind: 'panel', front: [0, 1], left: [-1, 0], limit: 0, window: 'win-alcove' },
     { id: 'heat-ch2-east', wall: 'w-ch2-ch1', room: 'ch2', kind: 'panel', front: [-1, 0], left: [0, -1], limit: 0, window: 'win-ch2' },
     { id: 'heat-sejour-east', wall: 'w-sejour-ch2', room: 'sejour', kind: 'panel', front: [-1, 0], left: [0, -1], limit: 2.27 },
@@ -478,38 +484,33 @@ describe('radiators (chauffage), from the home video and the user\'s wall list',
     // the extreme of the radiator along `left` is at most 0.2 m from the end of the run
     const extreme = Math.max(...pts.map((p) => p[0] * r.left[0] + p[1] * r.left[1]));
     const limit = r.limit * (r.left[0] + r.left[1]);
-    expect(limit - extreme, r.id).toBeLessThanOrEqual(0.2 + 1e-9);
+    if ('gap' in r) near(limit - extreme, r.gap, 1e-6); // surveyed: the Chambre 1 radiator is 32 cm from the left end of its wall run
+    else expect(limit - extreme, r.id).toBeLessThanOrEqual(0.2 + 1e-9);
     expect(limit - extreme, r.id).toBeGreaterThanOrEqual(-1e-9);
   });
 
-  it('the SDB recess (east wall, between the TE partition and the column) holds two 1.2 m towel radiators facing each other and open shelves above', () => {
+  it('the SDB shelf niche (east wall, between the TE partition and the column) holds the 1.1 m towel radiator facing south and open shelves above', () => {
     const te = wall('w-te-south');
     const col = wallRect('w-sdb-column');
     const teFace = te.start[1] + te.thickness / 2; // south face of the TE partition
     const colFace = Math.min(...col.map((p) => p[1])); // north face of the column
-    const east = wall('w-sdb-east').start[0] - wall('w-sdb-east').thickness / 2; // inner face of the east wall (6.39)
-    near(colFace - teFace, 0.43, 1e-6); // measured width of the recess
+    const east = wall('w-sdb-east-upper').start[0] - wall('w-sdb-east-upper').thickness / 2; // inner face of the upper east wall (6.967)
+    near(colFace - teFace, 0.465, 1e-6); // measured width of the niche
+    expect(scene.items.find((i) => i.id === 'heat-sdb-towel-2')).toBeUndefined(); // the photos show towel bars, no second radiator
     const a = rect('heat-sdb-towel');
-    const b = rect('heat-sdb-towel-2');
-    for (const [id, r] of [['heat-sdb-towel', a], ['heat-sdb-towel-2', b]] as const) {
-      expect(item(id)).toMatchObject({ mount: 'wall', roomId: 'sdb', elevation: 0.3, dims: { h: 1.2 } });
-      expect(r.maxX).toBeLessThanOrEqual(east + 1e-9);
-    }
+    expect(item('heat-sdb-towel')).toMatchObject({ mount: 'wall', roomId: 'sdb', elevation: 0.25, dims: { h: 1.1 } });
+    expect(a.maxX).toBeLessThanOrEqual(east + 1e-9);
     near(a.minY, teFace, 1e-6); // back on the south face of the TE partition, facing south
     near(frontOf(item('heat-sdb-towel').rotation)[1], 1);
-    near(b.maxY, colFace, 1e-6); // back on the north face of the column, facing north
-    near(frontOf(item('heat-sdb-towel-2').rotation)[1], -1);
-    expect(a.minX).toBeGreaterThanOrEqual(5.95 - 1e-9);
-    expect(b.minX).toBeGreaterThanOrEqual(Math.min(...col.map((p) => p[0])) - 1e-9); // the column face is only 24 cm wide
-    expect(b.maxY - b.minY).toBeCloseTo(0.08, 9);
-    expect(b.minY - a.maxY).toBeGreaterThan(0.25); // a clear 27 cm between the two radiators
-    // the shelves hang over the recess, above the radiators, on the east wall
+    expect(a.minX).toBeGreaterThanOrEqual(Math.min(...col.map((p) => p[0])) - 1e-9);
+    expect(colFace - a.maxY).toBeGreaterThan(0.25); // a clear 38 cm between the radiator and the column
+    // the shelves hang over the niche, above the radiator, on the east wall
     const sh = rect('sdb-towel-shelves');
     near(sh.maxX, east);
     expect(sh.minY).toBeGreaterThanOrEqual(teFace - 1e-9);
     expect(sh.maxY).toBeLessThanOrEqual(colFace + 1e-9);
-    expect(item('sdb-towel-shelves').elevation).toBeGreaterThanOrEqual(0.3 + 1.2);
-    expect(item('sdb-towel-shelves').mesh).toMatchObject({ params: { niches: 3, finish: 'white' } });
+    expect(item('sdb-towel-shelves').elevation).toBeGreaterThanOrEqual(0.25 + 1.1);
+    expect(item('sdb-towel-shelves').mesh).toMatchObject({ params: { niches: 2, finish: 'white' } }); // three boards (1.4 / 1.75 / 2.1), photos
     expect(validateLayout(scene, { roomId: 'sdb' }).violations.filter((v) => v.entityIds.some((e) => e.startsWith('heat-sdb-towel') || e === 'sdb-towel-shelves'))).toEqual([]);
   });
 

@@ -11,11 +11,25 @@ const scene = charmeScene();
 const parisian = loadStyles().find((s) => s.meta.id === 'french-parisian')!.meta;
 const facts = (room: string, view: string) => viewFacts(scene, room, roomViews(scene, room).find((v) => v.id === view)!.pose);
 
+/**
+ * The Séjour media view turned 10 degrees towards the TV wall's east end. The derived media camera (2.45, 6.7, looking north) sees the far end of the
+ * 1.941 m balcony double door at the very left edge of the frame (its centre is at 38.9 degrees, the facts' limit is 39), so the plain media view is no
+ * longer a picture without windows; this one looks away from the glazing as the tests below need.
+ */
+const mediaAway = () => {
+  const pose = roomViews(scene, 'sejour').find((v) => v.id === 'media')!.pose;
+  if (pose.mode !== 'walk') throw new Error('walk pose');
+  return { ...pose, headingDeg: pose.headingDeg + 10 };
+};
+const mediaFacts = () => viewFacts(scene, 'sejour', mediaAway());
+
 describe('viewFacts', () => {
   it('lists the openings a camera sees, with side and size, and counts them', () => {
     const f = facts('sejour', 'windows');
-    expect(f.openingsText).toMatch(/2 in total \(2 glazed doors\), no other window/);
-    expect(f.openingsText).toMatch(/glazed balcony double door, 1\.40 x 2\.05 m, two sashes/);
+    // looking west from the step (4.1, 5.14): the kitchen balcony door, the Séjour double door (1.941 m since the laser survey) and the alcove's plain door at the right edge
+    expect(f.openingsText).toMatch(/3 in total \(2 glazed doors, 1 plain door\), no other window/);
+    expect(f.openingsText).toMatch(/glazed balcony double door, 1\.94 x 2\.05 m, two sashes/);
+    expect(f.openingsText).toMatch(/plain white interior door, 0\.80 x 2\.04 m/);
     expect(f.openingsText).toMatch(/glazed balcony door, 0\.90 x 2\.05 m, a single sash/);
     expect(f.openings.map((o) => o.side)).toEqual([...f.openings.map((o) => o.side)].sort((a, b) => ['LEFT', 'CENTRE', 'RIGHT'].indexOf(a) - ['LEFT', 'CENTRE', 'RIGHT'].indexOf(b)));
     expect(f.windowless).toBe(false);
@@ -33,24 +47,28 @@ describe('viewFacts', () => {
   });
 
   it('a view that looks away from the windows sees none: the picture is windowless but the room is not', () => {
-    const f = facts('sejour', 'media');
+    const f = mediaFacts();
     expect(f.windowless).toBe(true);
     expect(f.roomWindowless).toBe(false);
     expect(f.fittingsText).toMatch(/55 inch TV/);
   });
 
-  it('the WC and the bathroom have no window anywhere; the WC picture shows the toilet AND the hand basin and the door in the foreground', () => {
+  it('the WC and the bathroom have no window anywhere; the WC picture shows the toilet AND the shelf unit and the door in the foreground', () => {
     const wc = facts('wc', 'main');
     expect(wc.windowless).toBe(true);
     expect(wc.roomWindowless).toBe(true);
     expect(wc.openings).toHaveLength(1);
     expect(wc.openings[0]).toMatchObject({ kind: 'door', foreground: true });
     expect(wc.fittingsText).toMatch(/toilet/);
-    expect(wc.fittingsText).toMatch(/hand basin/);
+    expect(wc.fittingsText).toMatch(/shelf unit/);
     const sdb = viewFacts(scene, 'sdb', roomViews(scene, 'sdb')[0]!.pose);
     expect(sdb.roomWindowless).toBe(true);
     expect(sdb.fittingsText).toMatch(/bath screen/);
-    expect(sdb.fittingsText).toMatch(/washing machine/);
+    // the focus view (standing at x 6.46, looking west at the bath) no longer has the machine (6.26, 7.97) in frame: the doorway view of the same room does
+    const doorway = viewFacts(scene, 'sdb', roomViews(scene, 'sdb').find((v) => v.id === 'doorway')!.pose);
+    expect(doorway.roomWindowless).toBe(true);
+    expect(doorway.fittingsText).toMatch(/bath screen/);
+    expect(doorway.fittingsText).toMatch(/washing machine/);
   });
 
   it('a camera that is not a walk pose yields no facts', () => {
@@ -93,7 +111,8 @@ describe('reference prompt v2', () => {
   });
 
   it('lists the exact openings and fittings of the view', () => {
-    const f = facts('sejour', 'kitchen');
+    // the side view of the kitchen sees the glazed kitchen balcony door (the frontal kitchen view frames the surveyed run, door just out of frame)
+    const f = facts('sejour', 'kitchen-side');
     const p = buildReferencePrompt(parisian, 'living', { zone: 'kitchen', facts: f });
     expect(p.prompt).toContain(f.openingsText);
     expect(p.prompt).toContain(f.fittingsText);
@@ -112,7 +131,7 @@ describe('reference prompt v2', () => {
     expect(p.prompt).toMatch(/only its fixed fittings/);
     expect(p.negativePrompt).toMatch(/window, skylight, extra door/);
     expect(p.negativePrompt).toMatch(/vanity, shower, large mirror/);
-    const living = buildReferencePrompt(parisian, 'living', { facts: facts('sejour', 'media') });
+    const living = buildReferencePrompt(parisian, 'living', { facts: mediaFacts() });
     expect(living.prompt).toMatch(/no window, no skylight and no extra door in this picture \(the windows of the room are out of frame\)/);
     expect(living.prompt).not.toMatch(/curtains at the windows/);
     expect(living.prompt).not.toMatch(/artificial light/);

@@ -24,7 +24,7 @@ describe('keyboard moves use the full ghost check', () => {
     const free = scene.items.length;
     expect(free).toBeGreaterThan(0);
     expect(keyVerdict(scene, bed(8.2, 2), key('ArrowRight'))!.valid).toBe(true);
-    const refused = keyVerdict(scene, bed(8.05, 2.7), key('ArrowDown', true))!;
+    const refused = keyVerdict(scene, bed(8.05, 2.8), key('ArrowDown', true))!;
     expect(refused.valid).toBe(false);
     expect(refused.message).toBeTruthy();
     expect(keyVerdict(scene, bed(8.2, 2), key('Delete'))).toBeNull();

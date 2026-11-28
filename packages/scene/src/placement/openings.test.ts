@@ -17,23 +17,24 @@ const at = (roomId: string, position: [number, number], rotation: number, d: Ret
 });
 
 describe('the non-swing side of doors (M9)', () => {
-  // door-ch2: on the south wall of Chambre 2 (y = 4.12..4.19), 0.8 wide, centre x = 6.315, swinging into Chambre 2
+  // door-ch2: on the south wall of Chambre 2 (y = 4.565..4.635), 0.8 wide, centre x = 6.41, swinging into Chambre 2
   it('a wardrobe 0.3 m in front of door-ch2 on the Entree side is door_swing_blocked', () => {
-    const r = solvePlacement(BARE_CHARME, at('entree', [6.315, 4.5], 0, dims(1, 0.6, 2.2)));
+    const r = solvePlacement(BARE_CHARME, at('entree', [6.41, 4.945], 0, dims(1, 0.6, 2.2)));
     expect(codes(r)).toEqual(['door_swing_blocked']);
     if (!r.ok) expect(r.violations[0]!.entityIds).toEqual(['door-ch2']);
   });
 
   it('a picture at 1.2 m inside the opening is refused on either face', () => {
-    const entree = solvePlacement(BARE_CHARME, at('entree', [6.315, 4.19 + 0.022], 0, picture, { mount: 'wall', elevation: 1.2 }));
+    const entree = solvePlacement(BARE_CHARME, at('entree', [6.41, 4.635 + 0.022], 0, picture, { mount: 'wall', elevation: 1.2 }));
     expect(codes(entree)).toEqual(['door_swing_blocked']);
-    const swingSide = solvePlacement(BARE_CHARME, at('ch2', [6.315, 4.12 - 0.022], 180, picture, { mount: 'wall', elevation: 1.2 }));
+    const swingSide = solvePlacement(BARE_CHARME, at('ch2', [6.41, 4.565 - 0.022], 180, picture, { mount: 'wall', elevation: 1.2 }));
     expect(codes(swingSide)).toEqual(['door_swing_blocked']);
   });
 
   it('a picture beside the opening or above the door head is fine', () => {
-    expect(solvePlacement(BARE_CHARME, at('entree', [5.5, 4.19 + 0.022], 0, picture, { mount: 'wall', elevation: 1.2 })).ok).toBe(true);
-    expect(solvePlacement(BARE_CHARME, at('entree', [6.315, 4.19 + 0.022], 0, { w: 0.8, d: 0.04, h: 0.3 }, { mount: 'wall', elevation: 2.1 })).ok).toBe(true);
+    // beside: the hall face of w-ch1-south east of door-ch1 (x 6.95..7.75); only 17 cm of wall is left beside door-ch2 (the placard front is open)
+    expect(solvePlacement(BARE_CHARME, at('entree', [8.2, 4.635 + 0.022], 0, picture, { mount: 'wall', elevation: 1.2 })).ok).toBe(true);
+    expect(solvePlacement(BARE_CHARME, at('entree', [6.41, 4.635 + 0.022], 0, { w: 0.8, d: 0.04, h: 0.3 }, { mount: 'wall', elevation: 2.1 })).ok).toBe(true);
   });
 
   it('a picture in a passage is refused on either face', () => {

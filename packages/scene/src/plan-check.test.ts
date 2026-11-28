@@ -24,31 +24,29 @@ const must = (scene: Scene, cmd: Command) => {
 const finding = (scene: Scene, code: string) => planCheck(scene).filter((f) => f.code === code);
 
 /**
- * The documented exceptions of the Charme flat: the closet fronts of Chambre 2 and the Entrée, and door-ch1, whose jamb is the
- * side wall of the Chambre 1 placard (w-placard-ch1-west, flush with the jamb on purpose).
+ * The documented exception of the Charme flat: door-ch1, whose jamb is the side wall of the Chambre 1 placard (w-placard-ch1-west,
+ * flush with the jamb on purpose). The Chambre 2 placard pocket is part of the Entrée polygon (it opens onto the hall), so its
+ * front is no longer an unwalled edge of Chambre 2 or of the Entrée.
  */
-const DOCUMENTED = [
-  ['opening-near-junction', 'door-ch1', 'w-ch1-south'],
-  ['room-edge-unwalled', 'ch2'],
-  ['room-edge-unwalled', 'entree'],
-];
+const DOCUMENTED = [['opening-near-junction', 'door-ch1', 'w-ch1-south']];
 
 /** The Charme fixture as it was before the lead's fixes: slot beside the Chambre 2 placard, TE cupboard inside the SDB with butt joints. */
 function charmeSlot(): Scene {
   const s = clone(charme) as any;
   // re-open the slot: the stub stops 11.5 cm short of the séjour wall, which starts at the hall face of the closet front
-  s.walls.find((w: any) => w.id === 'w-ch2-south-west').end = [4.355, 4.155];
-  s.walls.find((w: any) => w.id === 'w-sejour-entree').start = [4.505, 4.19];
+  s.walls.find((w: any) => w.id === 'w-ch2-south-west').end = [4.485, 4.6];
+  s.walls.find((w: any) => w.id === 'w-sejour-entree').start = [4.635, 4.635];
+  s.walls = s.walls.filter((w: any) => w.id !== 'w-placard-ch2-west'); // the solid filler west of the wardrobe was added with the fix
   s.items = s.items.filter((i: any) => i.id !== 'placard-ch2');
   return load(s);
 }
 function charmeTeInSdb(): Scene {
   const s = clone(charme) as any;
   const wall = (id: string) => s.walls.find((w: any) => w.id === id);
-  wall('w-te-west').start = [5.95, 6.1];
-  wall('w-te-south').end = [6.39, 6.435];
-  s.rooms.find((r: any) => r.id === 'entree').polygon = [[4.54, 4.19], [6.91, 4.19], [6.91, 4.49], [8.7, 4.49], [8.7, 6.03], [4.54, 6.03]];
-  s.rooms.find((r: any) => r.id === 'sdb').polygon = [[4.54, 6.1], [6.39, 6.1], [6.39, 8.28], [3.78, 8.28], [3.78, 6.65], [4.54, 6.65]];
+  wall('w-te-west').start = [6.336, 6.1];
+  wall('w-te-south').end = [6.967, 6.367];
+  s.rooms.find((r: any) => r.id === 'entree').polygon = [[4.433, 4.025], [5.843, 4.025], [5.843, 4.635], [8.68, 4.635], [8.68, 6.03], [4.67, 6.03], [4.67, 4.635], [4.433, 4.635]];
+  s.rooms.find((r: any) => r.id === 'sdb').polygon = [[4.67, 6.1], [6.967, 6.1], [6.967, 7.68], [6.618, 7.68], [6.618, 8.28], [3.979, 8.28], [3.979, 6.64], [4.67, 6.64]];
   return load(s);
 }
 
@@ -119,8 +117,8 @@ describe('wall-gap: the slot beside the Chambre 2 placard', () => {
     expect(gap!.entityIds.sort()).toEqual(['w-ch2-south-west', 'w-sejour-entree']);
     expect(gap!.message).toContain('11.5 cm');
     expect(gap!.fix!.command.commands).toEqual([
-      { type: 'wall.setEnds', wallId: 'w-ch2-south-west', end: [4.505, 4.155] },
-      { type: 'wall.setEnds', wallId: 'w-sejour-entree', start: [4.505, 4.155] },
+      { type: 'wall.setEnds', wallId: 'w-ch2-south-west', end: [4.635, 4.6] },
+      { type: 'wall.setEnds', wallId: 'w-sejour-entree', start: [4.635, 4.6] },
     ]);
     expect(validateScene(broken).warnings.map((w) => w.code)).toContain('wall-gap');
   });
@@ -129,7 +127,7 @@ describe('wall-gap: the slot beside the Chambre 2 placard', () => {
     const gap = finding(broken, 'wall-gap')[0]!;
     const done = must(broken, gap.fix!.command);
     expect(finding(done.scene, 'wall-gap')).toEqual([]);
-    expect(planCheck(done.scene).filter((f) => f.severity === 'warning').map((f) => f.code)).toEqual(['opening-near-junction', 'room-edge-unwalled', 'room-edge-unwalled']);
+    expect(planCheck(done.scene).filter((f) => f.severity === 'warning').map((f) => f.code)).toEqual(['opening-near-junction', 'room-edge-unwalled', 'room-edge-unwalled']); // no placard, no filler: the pocket is open
     expect(must(done.scene, done.inverse).scene).toEqual(broken);
   });
 
@@ -146,16 +144,16 @@ describe('the TE cupboard inside the SDB with butt joints', () => {
     expect(recess.map((f) => f.entityIds)).toEqual([['sdb', 'entree']]);
     expect(recess[0]!.fix!.safe).toBe(false);
     const joint = finding(broken, 'wall-joint-no-overlap').find((f) => f.entityIds[0] === 'w-te-south');
-    expect(joint!.entityIds).toEqual(['w-te-south', 'w-sdb-east']);
+    expect(joint!.entityIds).toEqual(['w-te-south', 'w-sdb-east-upper']);
     expect(joint!.severity).toBe('advisory');
-    expect(joint!.fix!.command.commands).toEqual([{ type: 'wall.setEnds', wallId: 'w-te-south', end: [6.49, 6.435] }]);
+    expect(joint!.fix!.command.commands).toEqual([{ type: 'wall.setEnds', wallId: 'w-te-south', end: [7.067, 6.367] }]);
   });
 
   it('the fix carves the recess out of the SDB and adds it to the Entrée, as the lead did by hand', () => {
     const recess = finding(broken, 'room-includes-foreign-recess')[0]!;
     const done = must(broken, recess.fix!.command).scene;
-    expect(done.rooms.find((r) => r.id === 'sdb')!.polygon).toEqual([[4.54, 6.1], [5.915, 6.1], [5.915, 6.47], [6.39, 6.47], [6.39, 8.28], [3.78, 8.28], [3.78, 6.65], [4.54, 6.65]]);
-    expect(done.rooms.find((r) => r.id === 'entree')!.polygon).toEqual([[4.54, 4.19], [6.91, 4.19], [6.91, 4.49], [8.7, 4.49], [8.7, 6.03], [6.39, 6.03], [6.39, 6.4], [5.985, 6.4], [5.985, 6.03], [4.54, 6.03]]);
+    expect(done.rooms.find((r) => r.id === 'sdb')!.polygon).toEqual((charme as any).rooms.find((r: any) => r.id === 'sdb').polygon);
+    expect(done.rooms.find((r) => r.id === 'entree')!.polygon).toEqual((charme as any).rooms.find((r: any) => r.id === 'entree').polygon);
     expect(finding(done, 'room-includes-foreign-recess')).toEqual([]);
   });
 

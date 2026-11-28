@@ -28,8 +28,14 @@ describe('computeLighting', () => {
     expect(m.exposure).toBeLessThan(1e-3);
     const sejour = m.lamps.find((l) => l.id === 'l-sejour')!;
     expect(sejour.intensity).toBeCloseTo(1600 / (4 * Math.PI), 3); // candela
-    // An area panel is a shadow-casting point proxy with the lower-hemisphere flux: lm / (2pi).
-    const panel = m.lamps.find((l) => l.type === 'area')!;
+    // An area panel is a shadow-casting point proxy with the lower-hemisphere flux: lm / (2pi). (The surveyed kitchen light is a
+    // pendant, so the panel is added here.)
+    const parsed = loadSceneText(JSON.stringify({ ...charme, lights: [...charme.lights, { id: 'panel', type: 'area', roomId: 'sejour', position: [2, 7.6], elevation: 2.48, width: 1.2, depth: 0.3, lumens: 2500, kelvin: 3500 }] }));
+    if (!parsed.ok) throw new Error('panel scene does not load');
+    const withPanel: Scene = parsed.scene;
+    const mp = computeLighting(withPanel, view({}));
+    if (!mp.ok) throw new Error(mp.error);
+    const panel = mp.lamps.find((l) => l.type === 'area')!;
     expect(panel.intensity).toBeCloseTo(panel.lumens / (2 * Math.PI), 6);
   });
 

@@ -52,6 +52,6 @@ describe('roomExposureGain: a camera in a windowless room opens up', () => {
     expect(roomAtPoint(scene, 5.4, 7.2)).toBe('sdb');
     expect(roomAtPoint(scene, -50, -50)).toBeUndefined();
     expect(roomLampLuxById(scene, resolveLamps(scene, view({}))).sdb).toBeGreaterThan(100);
-    expect(roomLampLuxById(scene, resolveLamps(scene, view({ lamps: { 'l-sdb': { on: false } } }))).sdb).toBeUndefined();
+    expect(roomLampLuxById(scene, resolveLamps(scene, view({ lamps: { 'l-sdb': { on: false }, 'l-sdb-mirror': { on: false } } }))).sdb).toBeUndefined();
   });
 });

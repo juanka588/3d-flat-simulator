@@ -24,12 +24,13 @@ function brokenCharme(): unknown {
   const s = structuredClone(charmeFlat) as unknown as Raw;
   s.items = s.items.filter((i) => i.id !== 'placard-ch2');
   const wall = (id: string) => s.walls.find((w) => w.id === id)!;
-  wall('w-ch2-south-west').end = [4.355, 4.155]; // the 11.5 cm slot to w-sejour-entree
-  wall('w-sejour-entree').start = [4.505, 4.19];
-  wall('w-te-west').start = [5.95, 6.1];
-  wall('w-te-south').end = [6.39, 6.435];
-  s.rooms.find((r) => r.id === 'entree')!.polygon = [[4.54, 4.19], [6.91, 4.19], [6.91, 4.49], [8.7, 4.49], [8.7, 6.03], [4.54, 6.03]];
-  s.rooms.find((r) => r.id === 'sdb')!.polygon = [[4.54, 6.1], [6.39, 6.1], [6.39, 8.28], [3.78, 8.28], [3.78, 6.65], [4.54, 6.65]];
+  s.walls = s.walls.filter((w) => w.id !== 'w-placard-ch2-west'); // the solid filler west of the wardrobe came with the fix
+  wall('w-ch2-south-west').end = [4.485, 4.6]; // the 11.5 cm slot to w-sejour-entree
+  wall('w-sejour-entree').start = [4.635, 4.635];
+  wall('w-te-west').start = [6.336, 6.1];
+  wall('w-te-south').end = [6.967, 6.367];
+  s.rooms.find((r) => r.id === 'entree')!.polygon = [[4.433, 4.025], [5.843, 4.025], [5.843, 4.635], [8.68, 4.635], [8.68, 6.03], [4.67, 6.03], [4.67, 4.635], [4.433, 4.635]];
+  s.rooms.find((r) => r.id === 'sdb')!.polygon = [[4.67, 6.1], [6.967, 6.1], [6.967, 7.68], [6.618, 7.68], [6.618, 8.28], [3.979, 8.28], [3.979, 6.64], [4.67, 6.64]];
   return s;
 }
 
@@ -69,8 +70,8 @@ test.describe('plan check (desktop)', () => {
     await gap.getByTestId('plan-fix').click();
     await expect(gap).toHaveCount(0);
     const after = await getScene(page);
-    expect(after.walls.find((w) => w.id === 'w-ch2-south-west')!.end).toEqual([4.505, 4.155]);
-    expect(after.walls.find((w) => w.id === 'w-sejour-entree')!.start).toEqual([4.505, 4.155]);
+    expect(after.walls.find((w) => w.id === 'w-ch2-south-west')!.end).toEqual([4.635, 4.6]);
+    expect(after.walls.find((w) => w.id === 'w-sejour-entree')!.start).toEqual([4.635, 4.6]);
     // One undo step for the whole repair of two walls.
     expect((await page.evaluate(() => window.__flat!.history())).entries).toHaveLength(1);
     expect((await page.evaluate(() => window.__flat!.undo())).ok).toBe(true);
@@ -81,26 +82,32 @@ test.describe('plan check (desktop)', () => {
     await recess.getByTestId('plan-fix').click();
     await expect(recess).toHaveCount(0);
     const moved = await getScene(page);
-    expect(moved.rooms.find((r) => r.id === 'sdb')!.polygon).toEqual([[4.54, 6.1], [5.915, 6.1], [5.915, 6.47], [6.39, 6.47], [6.39, 8.28], [3.78, 8.28], [3.78, 6.65], [4.54, 6.65]]);
-    expect(moved.rooms.find((r) => r.id === 'entree')!.polygon).toHaveLength(10);
+    const fixture = (id: string) => (charmeFlat as unknown as Raw).rooms.find((r) => r.id === id)!.polygon;
+    expect(moved.rooms.find((r) => r.id === 'sdb')!.polygon).toEqual(fixture('sdb')); // exactly the surveyed outlines
+    expect(moved.rooms.find((r) => r.id === 'entree')!.polygon).toEqual(fixture('entree'));
 
-    // All safe fixes together: the joint advisories and the slot go, the documented closet fronts stay.
+    // All safe fixes together: the joint advisories go; with no placard and no filler the wardrobe pocket stays open.
     const all = page.getByTestId('plan-fix-all');
     await expect(all).toBeVisible();
     await all.click();
     await expect(page.getByTestId('plan-advisories')).toHaveCount(0);
     await expect(all).toHaveCount(0);
+    // The slot is not a safe fix here: with no placard and no filler nothing lies behind the stub, so it reads as exterior
+    // (structural) and a 15 cm move needs a click of its own.
+    const slot = panel.locator('li[data-code="wall-gap"]');
+    await expect(slot).toHaveCount(1);
+    await slot.getByTestId('plan-fix').click();
     await expect(panel.locator('li[data-code="wall-gap"]')).toHaveCount(0);
     await expect(panel.locator('li')).toHaveCount(3);
     await expect(panel.locator('li[data-code="room-edge-unwalled"]')).toHaveCount(2);
     await expect(panel.locator('li[data-code="opening-near-junction"]')).toHaveCount(1); // door-ch1 against the placard side wall (its jamb)
   });
 
-  test('the Charme fixture lists only its three documented warnings (badge 3) and the joint advisories apart', async ({ page }) => {
+  test('the Charme fixture lists only its documented warning (badge 1: door-ch1 at the placard jamb) and the joint advisories apart', async ({ page }) => {
     await openApp(page);
     expect(await loadScene(page, charmeFlat)).toBe(true);
-    await expect(page.getByTestId('warnings').locator(':scope > ul > li')).toHaveCount(3);
-    await expect(page.getByTestId('plan-badge')).toContainText('3');
+    await expect(page.getByTestId('warnings').locator(':scope > ul > li')).toHaveCount(1);
+    await expect(page.getByTestId('plan-badge')).toContainText('1');
     expect(await page.getByTestId('plan-advisories').locator('li').count()).toBeGreaterThan(0);
   });
 });

@@ -74,7 +74,7 @@ describe('daylight comes through windows only', () => {
   });
   it('a window makes its wall a facade, and lets the sky in', () => {
     const copy = structuredClone(charme) as typeof charme;
-    (copy.openings as unknown[]).push({ id: 'win-party', wallId: 'w-sdb-east', type: 'window', offset: 1.2, width: 1, height: 1, sill: 1 });
+    (copy.openings as unknown[]).push({ id: 'win-party', wallId: 'w-sdb-east', type: 'window', offset: 0.33, width: 0.5, height: 1, sill: 1 });
     const s = Scene.parse(copy);
     expect(wallExposure(s)['w-sdb-east']).toBe('facade');
     expect(roomDaylightFactors(s)['sdb']).toBeGreaterThan(0.1);

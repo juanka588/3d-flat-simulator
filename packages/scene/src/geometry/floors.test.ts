@@ -166,9 +166,9 @@ describe('Charme 3205 floors and ceilings', () => {
     expect(analyse(floors).facing).toBe(analyse(floors).triangles);
   });
 
-  it('ch1 is about 13.88 m²', () => {
+  it('ch1 is about 14.33 m² (surveyed: 3.14 x 4.565)', () => {
     const ch1 = scene.rooms.find((r) => r.id === 'ch1')!;
-    expect(roomArea(ch1)).toBeCloseTo(13.88, 1);
+    expect(roomArea(ch1)).toBeCloseTo(14.33, 1);
   });
 
   it('has a ceiling for every room except the balcony, at 2.5 m, facing down', () => {

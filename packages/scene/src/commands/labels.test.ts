@@ -43,10 +43,10 @@ describe('describeCommand', () => {
   it('describes lights by name', () => {
     expect(d({ type: 'light.update', id: 'l-sejour', patch: { on: true } })).toBe('Turn on Séjour ceiling');
     expect(d({ type: 'light.update', id: 'l-sejour', patch: { on: false } })).toBe('Turn off Séjour ceiling');
-    expect(d({ type: 'light.update', id: 'l-cuisine', patch: { kelvin: 2700 } })).toBe('Kitchen panel 2700 K');
-    expect(d({ type: 'light.update', id: 'l-cuisine', patch: { kelvin: 3000, lumens: 2000, on: true } })).toBe('Kitchen panel on, 3000 K, 2000 lm');
-    expect(d({ type: 'light.update', id: 'l-cuisine', patch: { position: [1, 1] } })).toBe('Kitchen panel moved');
-    expect(d({ type: 'light.update', id: 'l-cuisine', patch: {} })).toBe('Update Kitchen panel');
+    expect(d({ type: 'light.update', id: 'l-cuisine', patch: { kelvin: 2700 } })).toBe('Kitchen pendant 2700 K');
+    expect(d({ type: 'light.update', id: 'l-cuisine', patch: { kelvin: 3000, lumens: 2000, on: true } })).toBe('Kitchen pendant on, 3000 K, 2000 lm');
+    expect(d({ type: 'light.update', id: 'l-cuisine', patch: { position: [1, 1] } })).toBe('Kitchen pendant moved');
+    expect(d({ type: 'light.update', id: 'l-cuisine', patch: {} })).toBe('Update Kitchen pendant');
     expect(d({ type: 'light.remove', id: 'l-wc' })).toBe('Remove WC spot');
     expect(d({ type: 'light.add', light: { type: 'point', id: 'new', roomId: 'wc', position: [9, 5], elevation: 2, lumens: 300 } })).toBe('Add point light in WC');
     expect(d({ type: 'light.add', light: { type: 'point', name: 'Lampe', position: [9, 5], elevation: 2, lumens: 300 } })).toBe('Add Lampe');

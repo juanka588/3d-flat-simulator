@@ -29,7 +29,7 @@ describe('describeRoom items (M5.16)', () => {
   const bare = { ...charme, items: [] };
   const snapshot = { provider: 'mock', sku: 'BED-160', name: 'MOCK bed 160x200', url: 'https://example.com/bed', price: 199, currency: 'EUR', dims: { w: 1.6, d: 2, h: 0.9 }, category: 'bed' as const, snapshotAt: '2026-10-27T10:00:00.000Z' };
   const bed = { id: 'bed', assetId: 'param:bed', position: [7.71, 1] as [number, number], elevation: 0, rotation: 0, roomId: 'ch1', productRef: { provider: 'mock', sku: 'BED-160' }, product: snapshot, mesh: { kind: 'parametric' as const, generator: 'bed', params: {} } };
-  const stand = { id: 'stand', assetId: 'param:stand', position: [6.91 + 0.2, 4.42 - 0.2] as [number, number], elevation: 0, rotation: 0, roomId: 'ch1', dims: { w: 0.4, d: 0.4, h: 0.5 }, locked: true };
+  const stand = { id: 'stand', assetId: 'param:stand', position: [6.91 + 0.2, 4.565 - 0.2] as [number, number], elevation: 0, rotation: 0, roomId: 'ch1', dims: { w: 0.4, d: 0.4, h: 0.5 }, locked: true };
   const shelf = { id: 'shelf', assetId: 'param:shelf', position: [8.5, 0.15] as [number, number], elevation: 1.4, rotation: 0, roomId: 'ch1', mount: 'wall' as const, dims: { w: 0.8, d: 0.3, h: 0.3 } };
   const mid = { id: 'mid', assetId: 'param:mid', position: [8.5, 2.5] as [number, number], elevation: 0, rotation: 0, roomId: 'ch1', dims: { w: 0.4, d: 0.4, h: 0.5 } };
 
@@ -182,10 +182,10 @@ describe('describeRoom', () => {
     expect(d.lights.find((l) => l.id === 'l-sejour')).toMatchObject({ on: false, kelvin: 4000 });
   });
 
-  it('stays within the token budget (<= 8000 chars of JSON) for every Charme room', () => {
+  it('stays within the token budget (<= 8500 chars of JSON) for every Charme room', () => {
     for (const room of charme.rooms) {
       const json = JSON.stringify(describeRoom(charme, room.id, light));
-      expect(json.length, room.id).toBeLessThanOrEqual(8000);
+      expect(json.length, room.id).toBeLessThanOrEqual(8500); // the surveyed séjour kitchen has two more units
     }
   });
 

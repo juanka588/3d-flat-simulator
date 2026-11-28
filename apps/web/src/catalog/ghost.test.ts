@@ -18,7 +18,7 @@ describe('ghost validity', () => {
     expect(ghostColor(v)).toBe(GHOST_VALID_COLOR);
   });
   it('is red over the door swing, with the violation message', () => {
-    const v = checkGhost(scene, bed, at(8.05, 2.75));
+    const v = checkGhost(scene, bed, at(8.05, 2.85));
     expect(v.valid).toBe(false);
     expect(v.message).toMatch(/swing|landing/);
     expect(ghostColor(v)).toBe(GHOST_INVALID_COLOR);

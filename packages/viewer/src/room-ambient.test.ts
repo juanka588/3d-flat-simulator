@@ -106,7 +106,23 @@ describe('faces that belong to no wall side take the room they look into (the le
   it('the end caps of a column in the bathroom are the bathroom, not the full sky (they glowed white in a dark room)', () => {
     const ends = texelsOf('w-sdb-column', 'end');
     expect(ends.length).toBeGreaterThan(0);
-    for (const texel of ends) expect(texel).toBe(ambient.indexOf('sdb'));
+    // The surveyed column (x 6.316-6.967) is wider than the bathroom's opening at its south end (the polygon steps in to x 6.618 at y 7.68):
+    // the east half of that south cap is buried in w-sdb-east-jog (y 7.68-7.88) and faces no room, so only the caps' triangles that look
+    // into the bathroom (centroid west of x 6.618, or on the north cap, which faces the shelf niche) are the bathroom.
+    const looksIntoRoom = (centroidX: number, centroidY: number) => centroidY < 7 || centroidX < 6.618;
+    let checked = 0;
+    for (const owner of walls.owners) {
+      if (owner.kind !== 'wall' || owner.entityId !== 'w-sdb-column' || owner.face !== 'end') continue;
+      for (let t = owner.start; t < owner.start + owner.count; t++) {
+        const vs = [0, 1, 2].map((k) => walls.indices[t * 3 + k]!);
+        const cx = vs.reduce((s, v) => s + walls.positions[v * 3]!, 0) / 3;
+        const cy = vs.reduce((s, v) => s + walls.positions[v * 3 + 2]!, 0) / 3;
+        if (!looksIntoRoom(cx, cy)) continue;
+        checked++;
+        expect(texelOf(walls.uv1, vs[0]!)).toBe(ambient.indexOf('sdb'));
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
   });
 
   it('a few cm of wall face between two room polygons takes the darker room beside it, not the sky (a white strip in the bathroom)', () => {

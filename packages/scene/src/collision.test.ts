@@ -43,17 +43,17 @@ describe('wallObstacles', () => {
     const north = wallObstacles(scene).filter((o) => o.wallId === 'w-north');
     expect(north).toHaveLength(1); // windows only
     const alcove = wallObstacles(scene).filter((o) => o.wallId === 'w-alcove');
-    // door-alcove spans x 0.07..0.87; w-alcove starts 10 cm inside w-west (no light-leak joint): solid [-0.1, 0.07] and [0.87, L]
+    // door-alcove spans x 0.09..0.89; w-alcove starts 10 cm inside w-west (no light-leak joint): solid [-0.1, 0.09] and [0.89, L]
     expect(alcove).toHaveLength(2);
-    expect(Math.hypot(alcove[0]!.b[0] - alcove[0]!.a[0], alcove[0]!.b[1] - alcove[0]!.a[1])).toBeCloseTo(0.17, 9);
-    expect(alcove[1]!.a[0]).toBeCloseTo(0.87, 9);
+    expect(Math.hypot(alcove[0]!.b[0] - alcove[0]!.a[0], alcove[0]!.b[1] - alcove[0]!.a[1])).toBeCloseTo(0.19, 9);
+    expect(alcove[1]!.a[0]).toBeCloseTo(0.89, 9);
     expect(alcove[1]!.halfThickness).toBeCloseTo(0.035, 9);
   });
   it('covers the whole wall minus the door width', () => {
     const total = wallObstacles(scene)
       .filter((o) => o.wallId === 'w-ch2-south')
       .reduce((s, o) => s + Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]), 0);
-    expect(total).toBeCloseTo(1.08 - 0.8, 9); // w-ch2-south is now only the door segment (5.795 to 6.875)
+    expect(total).toBeCloseTo(6.875 - 5.843 - 0.8, 9); // w-ch2-south is now only the door segment (5.843 to 6.875)
   });
 });
 
@@ -111,8 +111,8 @@ describe('resolveMove', () => {
 
   it('walks through the Charme entrance door but not through the adjacent wall', () => {
     const obstacles = wallObstacles(scene);
-    // w-landing runs along y = 6.115; door-entry spans x 7.78..6.88 +- (offset .955 from x=8.735, width .9)
-    const doorX = 8.735 - 0.955;
+    // w-landing runs along y = 6.115; door-entry is centred at x 8.07 (offset .645 from x=8.715, width .9: 7.62..8.52)
+    const doorX = 8.715 - 0.645;
     const through = resolveMove([doorX, 5.6], [0, 1.2], obstacles);
     expect(through.position[1]).toBeCloseTo(6.8, 6);
     expect(through.collided).toBe(false);
@@ -121,9 +121,9 @@ describe('resolveMove', () => {
   });
 
   it('blocks windows', () => {
-    // win-ch2 on w-north spans x 5.65..6.55 (offset 7.7 - 1.6 shift). Walk north into it.
+    // win-ch2 on w-north spans x 5.6..6.5 (offset 7.65 - 1.6 shift). Walk north into it.
     const obstacles = wallObstacles(scene);
-    const x = -1.6 + 7.7;
+    const x = -1.6 + 7.65;
     const r = resolveMove([x, 1], [0, -2], obstacles);
     expect(r.position[1]).toBeGreaterThan(0.2); // stopped at the north wall inner face + radius
   });

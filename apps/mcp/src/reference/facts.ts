@@ -83,6 +83,7 @@ function fittingWords(i: Item): string | undefined {
   if (g === 'washingMachine') return 'a washing machine under a white worktop';
   if (g === 'toilet') return 'one white toilet with a cistern against the wall';
   if (g === 'handBasin') return 'a small wall-hung hand basin with a chrome tap';
+  if (g === 'bookshelf') return /wc/i.test(id) ? `a tall open light-wood shelf unit (${w})` : `a tall dark open shelf unit (${w})`;
   if (g === 'mirror') return `a mirror on the wall (${w})`;
   if (g === 'pendant') return 'one ceiling light fitting';
   return undefined;

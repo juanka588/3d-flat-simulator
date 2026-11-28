@@ -101,8 +101,12 @@ describe('media wall (the TV is not a fixed fitting)', () => {
 
   it('candidates are plain stretches of at least 2 m with floor in front, never the kitchen or the balcony glazing', () => {
     const c = mediaWalls(scene, room, roomEdges(scene, room), roomZones(scene, 'sejour'));
-    // the alcove wall has a door at its west end: its plain stretch east of the door qualifies; the west wall (balcony doors) and the kitchen wall do not
-    expect(c.map((w) => w.wallId)).toEqual(['w-alcove']);
+    // the alcove wall has a door at its west end: its plain stretch east of the door qualifies (with the TV, so it ranks first); since the survey the
+    // Chambre 2 wall (w-sejour-ch2, x 4.07, y 2.27 - 4.635) is a plain 2.37 m stretch with 4 m of floor in front, so it qualifies too;
+    // the west wall (balcony doors) and the kitchen wall do not
+    expect(c.map((w) => w.wallId)).toEqual(['w-alcove', 'w-sejour-ch2']);
+    expect(c[1]).toMatchObject({ hasTv: false });
+    expect(c[1]!.length).toBeGreaterThanOrEqual(2);
     expect(c[0]).toMatchObject({ hasTv: true });
     expect(c[0]!.from[1]).toBe(1);
     expect(c[0]!.length).toBeGreaterThanOrEqual(2);
@@ -205,20 +209,20 @@ describe('views of small rooms are checked for what they see', () => {
 
   it('a camera that stares into a wall corner does not see the toilet; the doorway one does', () => {
     const toilet = bathFittings(scene, room('wc'));
-    expect(toilet.map((i) => i.id)).toEqual(['wc-toilet', 'wc-handbasin']);
+    expect(toilet.map((i) => i.id)).toEqual(['wc-toilet', 'wc-shelf-unit']);
     const corner = { mode: 'walk' as const, position: [9.17, 5.69] as [number, number], eyeHeight: 1.55, headingDeg: 29, pitchDeg: 0, fovDeg: 70 };
     expect(itemVisibility(scene, corner, toilet[0]!)).toBeLessThan(0.5);
     expect(doorwayPose(scene, 'wc', toilet)?.checks.ok).toBe(true);
   });
 
-  it('the WC view needs ALL locked fittings in the picture: the basin sits right of the toilet, in view, not behind the door jamb', () => {
+  it('the WC view needs ALL locked fittings in the picture: the shelf unit sits right of the toilet, in view, not behind the door jamb', () => {
     const m = roomViews(scene, 'wc')[0]!;
-    expect(m.checks).toMatchObject({ ok: true, seen: ['wc-toilet', 'wc-handbasin'] });
+    expect(m.checks).toMatchObject({ ok: true, seen: ['wc-toilet', 'wc-shelf-unit'] });
     expect(m.checks!.missing).toBeUndefined();
     const toilet = scene.items.find((i) => i.id === 'wc-toilet')!;
-    const basin = scene.items.find((i) => i.id === 'wc-handbasin')!;
+    const basin = scene.items.find((i) => i.id === 'wc-shelf-unit')!; // surveyed: an open shelf unit, no hand basin
     expect(itemVisibility(scene, m.pose, basin)).toBeGreaterThanOrEqual(0.75);
-    // bearing of each from the camera, clockwise from the heading: the basin is to the right of the toilet
+    // bearing of each from the camera, clockwise from the heading: the shelf unit is to the right of the toilet
     const bearing = (p: [number, number]) => {
       const a = (Math.atan2(p[0] - m.pose.position[0], -(p[1] - m.pose.position[1])) * 180) / Math.PI;
       return ((a - m.pose.headingDeg + 540) % 360) - 180;
@@ -232,7 +236,7 @@ describe('views of small rooms are checked for what they see', () => {
     const d = doorwayPose(scene, 'wc', fittings);
     expect(d?.checks.ok).toBe(false);
     expect(d?.checks.missing).toEqual(['sdb-bathtub']);
-    expect(d?.checks.seen).toEqual(['wc-toilet', 'wc-handbasin']);
+    expect(d?.checks.seen).toEqual(['wc-toilet', 'wc-shelf-unit']);
   });
 
   it('every sdb view sees the bath and says so; no duplicate ids', () => {
@@ -336,7 +340,8 @@ describe('balcony, entrance hall and the small bedroom (run 3 targets)', () => {
     expect(l.text).toMatch(/at least 0\.9 m wide/);
     const roles = l.place.map((p) => p.role);
     expect(roles).toEqual(expect.arrayContaining(['console', 'mirror', 'coat hooks']));
-    // nothing stands in a door: the console is not within 0.6 m of any door centre
+    // nothing stands in a door: the console is not within 0.6 m of any door centre (the surveyed hall is 1.395 m deep with five doors on its walls:
+    // the only free stretch is the 0.83 m of the north wall between the door-ch1 landing and the WC corner)
     const console_ = l.place.find((p) => p.role === 'console')!;
     const [cx, cy] = at(console_);
     for (const o of scene.openings.filter((x) => x.type === 'door')) {

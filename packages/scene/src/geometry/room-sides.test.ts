@@ -41,11 +41,11 @@ describe('isStructural defaults', () => {
   it('Charme: facades, w-landing, w-sdb-east structural; 7 cm partitions removable', () => {
     const res = Object.fromEntries(charme.walls.map((w) => [w.id, structuralInfo(charme, w).structural]));
     for (const id of ['w-north', 'w-east', 'w-south', 'w-west', 'w-wc-south', 'w-landing', 'w-sdb-east']) expect(res[id], id).toBe(true);
-    // w-sdb-north-east is the 7 cm stub (6.39 -> 6.49) closing the SDB/Entrée wall onto w-sdb-east beside the TE recess. The SDB
-    // polygon ends at the inner face of w-sdb-east (x 6.39), so only the Entrée sees the stub: it reads as 'exterior', hence
-    // structural. That is the wanted behaviour (nobody should open a hole in the corner next to the electrical panel).
-    expect(structuralInfo(charme, charme.walls.find((w) => w.id === 'w-sdb-north-east')!)).toEqual({ structural: true, source: 'exterior' });
-    for (const w of charme.walls.filter((w) => w.thickness === 0.07 && w.id !== 'w-sdb-north-east')) expect(res[w.id], w.id).toBe(false);
+    // w-ch2-south-west is the 7 cm stub closing the séjour step onto the solid filler west of the hall wardrobe (w-placard-ch2-west,
+    // x 4.07-4.433, surveyed). Only the séjour sees it (the filler is no room), so it reads as 'exterior', hence structural. That is the
+    // wanted behaviour (the filler is a shaft, not a cupboard). Every other 7 cm wall is a removable partition.
+    expect(structuralInfo(charme, charme.walls.find((w) => w.id === 'w-ch2-south-west')!)).toEqual({ structural: true, source: 'exterior' });
+    for (const w of charme.walls.filter((w) => w.thickness === 0.07 && w.id !== 'w-ch2-south-west')) expect(res[w.id], w.id).toBe(false);
     for (const id of ['w-kitchen-column', 'w-ch1-column', 'w-sdb-column']) expect(res[id], id).toBe(true);
   });
 

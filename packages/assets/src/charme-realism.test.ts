@@ -4,7 +4,7 @@ import { buildFittings, footprintOf, itemDims, parseScene } from '@flat/scene';
 import type { Item, Scene } from '@flat/scene';
 import './register';
 
-/** Realism details of the Charme 3205 scene: hand basin, bath screen, white doors, French doors, grey wardrobes, washing machine. */
+/** Realism details of the Charme 3205 scene: WC shelf unit, bath screen, white doors, French doors, grey wardrobes, washing machine. */
 const parsed = parseScene(charme);
 if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 const scene: Scene = parsed.scene;
@@ -17,22 +17,21 @@ const rect = (id: string) => {
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 };
 
-describe('WC hand basin', () => {
-  it('hangs on the east (back) wall of the WC, to the RIGHT of the toilet as seen from the doorway, clear of the door swing, at 40 x 25 cm', () => {
-    const b = item('wc-handbasin');
-    expect(b).toMatchObject({ locked: true, roomId: 'wc', mount: 'wall', mesh: { generator: 'handBasin' } });
-    expect(b.dims).toEqual({ w: 0.4, d: 0.25, h: 0.22 });
-    const r = rect('wc-handbasin');
+describe('WC shelf unit (surveyed: no hand basin)', () => {
+  it('the open wooden shelf unit stands on the east (back) wall of the WC, to the RIGHT of the toilet as seen from the doorway, clear of the door swing', () => {
+    expect(scene.items.find((i) => i.id === 'wc-handbasin')).toBeUndefined(); // the scan and the photos show no basin in the WC
+    const b = item('wc-shelf-unit');
+    expect(b).toMatchObject({ locked: true, roomId: 'wc', mount: 'floor', mesh: { generator: 'bookshelf' } });
+    expect(b.dims).toEqual({ w: 0.71, d: 0.46, h: 1.82 }); // RoomPlan
+    const r = rect('wc-shelf-unit');
     expect(r.maxX).toBeCloseTo(10.05, 3); // back on the east face of the WC, the wall the toilet stands against
     const t = rect('wc-toilet');
     expect(t.maxX).toBeCloseTo(10.05, 3);
-    // the doorway camera looks east (+x): its right hand is south (+y). The basin is south of the toilet with 15+ cm between them
-    expect(r.minY - t.maxY).toBeGreaterThan(0.15);
-    expect(r.maxY).toBeLessThan(6.03 - 0.15); // and not jammed into the south corner: room to stand beside it
-    // reachable: the door (west wall) opens outwards (x < 8.77), so nothing of the swing reaches the basin; standing room in front of it
-    expect(r.minX).toBeGreaterThan(8.77 + 0.7);
-    expect(b.elevation + b.dims!.h).toBeGreaterThan(0.85);
-    expect(b.elevation + b.dims!.h).toBeLessThan(1.0);
+    // the doorway camera looks east (+x): its right hand is south (+y). The unit is south of the toilet, in the south corner
+    expect(r.minY).toBeGreaterThan(t.maxY);
+    expect(r.maxY).toBeLessThanOrEqual(6.03 + 1e-6);
+    // the door (west wall, 0.8 wide) swings in: its leaf sweeps x 8.75-9.55, short of the unit
+    expect(r.minX).toBeGreaterThan(8.75 + 0.8);
   });
 });
 
@@ -46,7 +45,7 @@ describe('bath screen', () => {
     expect((tub.mesh as unknown as { params: { tapEnd: string } }).params.tapEnd).toBe('right');
     const t = rect('sdb-bathtub');
     const r = rect('sdb-bath-screen');
-    expect(r.minY).toBeCloseTo(6.65, 3); // the wall channel is on the face of the tap-end wall (w-niche-north, centre y 6.615, 7 cm thick)
+    expect(r.minY).toBeCloseTo(6.64, 3); // the wall channel is on the face of the tap-end wall (w-niche-north, centre y 6.605, 7 cm thick)
     expect(r.minY - t.minY).toBeLessThan(0.05);
     expect(r.maxY - r.minY).toBeCloseTo(0.75, 3);
     expect(r.minX).toBeGreaterThanOrEqual(t.maxX - 1e-6); // along the open (front) side of the tub
@@ -61,7 +60,7 @@ describe('doors and windows', () => {
   it('every door and window of the flat is white; French doors and the bedroom windows have sashes', () => {
     for (const o of white) expect(o.finish, o.id).toBe('white');
     for (const id of ['door-balcony-sejour', 'door-balcony-cuisine', 'win-alcove', 'win-ch1', 'win-ch2']) expect(scene.openings.find((o) => o.id === id)?.sashes, id).toBeGreaterThan(0);
-    expect(scene.openings.find((o) => o.id === 'door-balcony-sejour')).toMatchObject({ glazed: true, sashes: 2, width: 1.4 });
+    expect(scene.openings.find((o) => o.id === 'door-balcony-sejour')).toMatchObject({ glazed: true, sashes: 2, width: 1.941 });
   });
 
   it('interior doors carry a steel lever on both sides at 1.05 m; windows a white handle at 1.1 m', () => {

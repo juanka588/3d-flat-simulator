@@ -33,7 +33,7 @@ describe('set_sun_time (M4.11)', () => {
     const evening = json(await sun(client, { preset: 'evening' }));
     expect(evening.lighting).toMatchObject({ date: '2026-12-21', time: '20:00', sunEnabled: true });
     expect(evening.sun.isUp).toBe(false);
-    expect(Object.keys(evening.lighting.lamps)).toHaveLength(9);
+    expect(Object.keys(evening.lighting.lamps)).toHaveLength(10);
     expect(Object.values(evening.lighting.lamps).every((l) => (l as { on: boolean }).on)).toBe(true);
     const night = json(await sun(client, { preset: 'night' }));
     expect(night.lighting).toMatchObject({ time: '23:00', sunEnabled: false });

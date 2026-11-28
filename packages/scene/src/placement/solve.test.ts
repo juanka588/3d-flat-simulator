@@ -55,7 +55,7 @@ describe('relations on Charme', () => {
     if (!r.ok) expect(r.violations[0]!.entityIds).toEqual(['win-ch1']);
     const low = solvePlacement(charme, { roomId: 'ch1', dims: dims(1.2, 0.4, 0.4), relation: { kind: 'under_window', openingId: 'win-ch1' } });
     expect(low.ok).toBe(true);
-    if (low.ok) expect(low.placement.position[0]).toBeCloseTo(9.29, 2);
+    if (low.ok) expect(low.placement.position[0]).toBeCloseTo(9.21, 2); // win-ch1 centre
   });
 
   it('a swing overlap is door_swing_blocked with at most 3 valid alternatives', () => {
@@ -151,7 +151,7 @@ describe('relations on Charme', () => {
     const base = placed(charme, 'chair', solvePlacement(charme, bed({ dims: dims(0.5, 0.5, 0.9), relation: { kind: 'at', position: [8, 2] } })), dims(0.5, 0.5, 0.9));
     const r = solvePlacement(base, { roomId: 'ch1', itemId: 'chair', dims: dims(0.5, 0.5, 0.9), relation: { kind: 'facing', targetId: 'win-ch1' } });
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.placement.rotation).toBeCloseTo(148.44, 1); // towards the window, north-east: front = (sin r, cos r) = (+x, -y)
+    if (r.ok) expect(r.placement.rotation).toBeCloseTo(150.05, 1); // towards the window centre (9.21, -0.1), north-east: front = (sin r, cos r) = (+x, -y)
     expect(codes(solvePlacement(charme, bed({ relation: { kind: 'facing', targetId: 'win-ch1' } })))).toEqual(['invalid_relation']);
   });
 
@@ -315,7 +315,7 @@ describe('performance', () => {
     // the work done is deterministic (no clock decides when the search stops), so assert it exactly
     const stats: SolveStats = { poses: 0, walkwayChecks: 0 };
     solvePlacement({ ...furnished }, { roomId: 'sejour', maxCandidates: 10, dims: dims(3.2, 0.5, 1.2), relation: { kind: 'at', position: [2, 4] } }, stats);
-    expect(stats).toEqual({ poses: SOLVE_MAX_EVALUATIONS, walkwayChecks: 13 });
+    expect(stats).toEqual({ poses: SOLVE_MAX_EVALUATIONS, walkwayChecks: 9 });
     expect(time(() => worst())).toBeLessThan(50); // measured about 18 ms
     const blocked = (): PlacementResult => solvePlacement({ ...furnished }, { roomId: 'sejour', dims: dims(2, 1, 0.9), relation: { kind: 'at', position: [1.5, 3.3] } });
     expect(time(() => blocked())).toBeLessThan(50);

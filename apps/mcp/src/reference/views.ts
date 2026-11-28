@@ -196,7 +196,10 @@ export function roomEdges(scene: Scene, room: Room): Edge[] {
   for (const o of scene.openings) {
     const f = openingFrame(scene, o);
     if (!f) continue;
-    const edge = edges.filter((e) => e.wallId === o.wallId).find((e) => distanceToSegment(f.centre, e.a, e.b) <= f.wall.thickness / 2 + 0.06);
+    // the opening's own wall first; a room edge can also run along several collinear walls (the entrance hall's north side is w-ch2-south then w-ch1-south) and is named after only one of them
+    const wd = unit(sub(f.wall.end, f.wall.start));
+    const near = edges.filter((e) => distanceToSegment(f.centre, e.a, e.b) <= f.wall.thickness / 2 + 0.06);
+    const edge = near.find((e) => e.wallId === o.wallId) ?? near.find((e) => Math.abs(unit(sub(e.b, e.a))[0] * wd[1] - unit(sub(e.b, e.a))[1] * wd[0]) < 1e-3);
     if (!edge) continue;
     const other = f.leftRoom?.id === room.id ? f.rightRoom : f.leftRoom;
     const glazed = o.glazed ?? o.type === 'window';
@@ -1158,7 +1161,7 @@ function hallwayIntent(scene: Scene, room: Room, zone: ZoneInfo): LayoutIntent {
     got.push(role);
     return f;
   };
-  const consoleAt = put('console', 'drawers', 1.0, 0.3, 'slim console or bench for keys and post, 0.3 m deep', true) ?? put('console', 'drawers', 0.8, 0.25, 'slim console for keys and post, 0.25 m deep');
+  const consoleAt = put('console', 'drawers', 1.0, 0.3, 'slim console or bench for keys and post, 0.3 m deep', true) ?? put('console', 'drawers', 0.8, 0.25, 'slim console for keys and post, 0.25 m deep', true) ?? put('console', 'drawers', 0.6, 0.2, 'wall shelf or very slim console for keys and post, 0.2 m deep');
   const shoeAt = put('shoe storage', 'drawers', 0.8, 0.25, 'slim shoe cabinet or bench with a flap, 0.25 m deep');
   // the mirror and the coat hooks hang on the wall ABOVE a piece of furniture (a hall this tight has no bare wall to spare)
   const base = consoleAt ?? shoeAt;
