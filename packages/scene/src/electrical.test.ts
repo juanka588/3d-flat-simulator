@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import charme from '../fixtures/charme-3205.flat.json';
 import { describeRoom } from './describe';
+import { ELECTRICAL_DARK_MATERIAL, ELECTRICAL_MARKER_MATERIAL, buildElectricalDetails, buildElectricalMarkers } from './geometry/electrical';
+import { mergeMeshData } from './geometry/merge';
+import { buildShell, withElectricalDetails } from './geometry/shell';
+import { MeshBuilder } from './geometry/builder';
 import { buildFittings } from './geometry/fittings';
 import { bounds, triangles } from './geometry/testUtil';
 import { BUILTIN_MATERIALS } from './geometry/types';
@@ -110,12 +114,41 @@ describe('electrical points: mesh', () => {
   const { fittings } = buildFittings(s);
   const plates = (id: string) => triangles(fittings, (o) => o.kind === 'electrical' && o.entityId === id);
 
-  it('draws one plate (5 quads) per point in the ONE fittings mesh, with the white material and no extra group', () => {
+  it('draws every point in the ONE fittings mesh with the white plate material; the dark details are a separate mesh of the dark item material', () => {
     const owners = new Set(fittings.owners.filter((o) => o.kind === 'electrical').map((o) => o.entityId));
     expect(owners).toEqual(new Set(['n-socket', 'n-double', 'e-switch', 'w-intercom', 'n-ss', 'p-left', 'p-right']));
-    for (const id of owners) expect(plates(id)).toHaveLength(10);
     expect(fittings.groups.map((g) => g.materialId)).toEqual([BUILTIN_MATERIALS.frameWhite]);
+    expect(buildElectricalDetails(s).groups.map((g) => g.materialId)).toEqual([ELECTRICAL_DARK_MATERIAL]);
     expect(buildFittings(scene([])).fittings.indices.length).toBe(0);
+  });
+
+  it('keeps a plate to tens of triangles, with dark details only where the kind has them', () => {
+    const count = (id: string, material?: string) => triangles(fittings, (o) => o.kind === 'electrical' && o.entityId === id).length - (material ? 0 : 0);
+    for (const [id, max] of [['n-socket', 70], ['n-double', 130], ['e-switch', 30], ['n-ss', 90], ['w-intercom', 30]] as const) {
+      expect(count(id), id).toBeGreaterThanOrEqual(10);
+      expect(count(id), id).toBeLessThanOrEqual(max);
+    }
+    const details = buildElectricalDetails(s);
+    const dark = (id: string) => details.owners.filter((o) => o.entityId === id).reduce((n, o) => n + o.count, 0);
+    expect(dark('n-socket')).toBe(6); // two pin holes and the earth pin, 2 triangles each
+    expect(dark('n-double')).toBe(12);
+    expect(dark('n-ss')).toBe(6);
+    expect(dark('w-intercom')).toBe(10); // screen (2) and the round button (8)
+    expect(dark('e-switch')).toBe(0);
+  });
+
+  it('recesses the cup of a socket and raises the rocker of a switch, never leaving the wall face behind the plate', () => {
+    const z = (id: string) => plates(id).filter((t) => t.n[2]! > 0.99).map((t) => +t.p[0][2]!.toFixed(4));
+    // north wall: the wall face is at z = 0, the plate front at 0.01
+    expect(new Set(z('n-socket'))).toEqual(new Set([0.01, 0.004])); // plate front and cup floor (6 mm deep); the dark pins are in the details mesh
+    expect(Math.max(...plates('n-socket').flatMap((t) => t.p.map((p) => p[2]!)))).toBeLessThanOrEqual(0.01 + 1e-6);
+    expect(Math.min(...plates('n-socket').flatMap((t) => t.p.map((p) => p[2]!)))).toBeGreaterThanOrEqual(-1e-6);
+    expect(Math.max(...plates('n-ss').flatMap((t) => t.p.map((p) => p[2]!)))).toBeCloseTo(0.014, 5); // the rocker stands 4 mm proud of the plate
+    // the cup is round: its wall faces the cup axis in every direction
+    const cupWall = plates('n-socket').filter((t) => Math.abs(t.n[2]!) < 0.01 && t.p.some((p) => Math.abs(p[2]! - 0.004) < 1e-6) && t.p.some((p) => Math.abs(p[2]! - 0.01) < 1e-6));
+    const wallNormals = new Set(cupWall.map((t) => `${t.n[0]!.toFixed(2)},${t.n[1]!.toFixed(2)}`)).size;
+    expect(cupWall).toHaveLength(16);
+    expect(wallNormals).toBe(8);
   });
 
   it('puts each plate 1 cm proud on the room-facing face, facing into the room, with the right size', () => {
@@ -125,15 +158,16 @@ describe('electrical points: mesh', () => {
     expect([b.min[0], b.max[0]]).toEqual([expect.closeTo(1.86, 5), expect.closeTo(1.94, 5)]);
     expect([b.min[1], b.max[1]]).toEqual([expect.closeTo(0.26, 5), expect.closeTo(0.34, 5)]);
     expect([b.min[2], b.max[2]]).toEqual([expect.closeTo(0, 5), expect.closeTo(0.01, 5)]);
-    const front = n.filter((t) => t.n[2]! > 0.99);
-    expect(front).toHaveLength(2);
-    expect(front[0]!.area + front[1]!.area).toBeCloseTo(0.08 * 0.08, 6);
+    // the front face is the plate minus the 8-sided cup hole (area 2 sqrt 2 r^2)
+    const frontArea = n.filter((t) => t.n[2]! > 0.99 && Math.abs(t.p[0][2]! - 0.01) < 1e-6).reduce((sum, t) => sum + t.area, 0);
+    expect(frontArea).toBeCloseTo(0.08 * 0.08 - 2 * Math.SQRT2 * 0.0225 ** 2, 6);
     // double socket 0.15 wide
     const bd = bounds(plates('n-double'));
     expect(bd.max[0]! - bd.min[0]!).toBeCloseTo(0.15, 5);
+    expect(plates('n-double').filter((t) => t.n[2]! > 0.99 && Math.abs(t.p[0][2]! - 0.004) < 1e-6)).toHaveLength(16); // two cup floors
     // east wall (walks +z, left normal points to +x outside): the room face is its right side, x = 6, plate front at x = 5.99
     const be = bounds(plates('e-switch'));
-    expect([be.min[0], be.max[0]]).toEqual([expect.closeTo(5.99, 5), expect.closeTo(6, 5)]);
+    expect([be.min[0], be.max[0]]).toEqual([expect.closeTo(5.986, 5), expect.closeTo(6, 5)]); // plate 1 cm + rocker 4 mm
     expect([be.min[2], be.max[2]]).toEqual([expect.closeTo(0.86, 5), expect.closeTo(0.94, 5)]);
     // west wall intercom 0.12 x 0.18, front at x = 0.01
     const bw = bounds(plates('w-intercom'));
@@ -146,10 +180,10 @@ describe('electrical points: mesh', () => {
     expect(bs.max[1]! - bs.min[1]!).toBeCloseTo(0.15, 5);
     // partition at x = 3 walking +z: its left normal is +x, so the left face (x = 3.035) looks +x and the right face (x = 2.965) looks -x
     const pl = bounds(plates('p-left'));
-    expect([pl.min[0], pl.max[0]]).toEqual([expect.closeTo(3.035, 5), expect.closeTo(3.045, 5)]);
+    expect([pl.min[0], pl.max[0]]).toEqual([expect.closeTo(3.035, 5), expect.closeTo(3.049, 5)]);
     const pr = bounds(plates('p-right'));
-    expect([pr.min[0], pr.max[0]]).toEqual([expect.closeTo(2.955, 5), expect.closeTo(2.965, 5)]);
-    expect(plates('e-switch').filter((t) => t.n[0]! < -0.99)).toHaveLength(2);
+    expect([pr.min[0], pr.max[0]]).toEqual([expect.closeTo(2.951, 5), expect.closeTo(2.965, 5)]);
+    expect(plates('e-switch').filter((t) => t.n[0]! < -0.99).length).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -207,5 +241,66 @@ describe('Charme 3205 electrical points', () => {
   it('the séjour description lists its points', () => {
     const d = describeRoom(c, 'sejour', DEFAULT_LIGHTING)!;
     expect(d.electrical).toMatch(/^4 sockets, 1 double socket, 1 switch, 2 switch\+sockets: /);
+  });
+});
+
+describe('electrical points: dark details merged into the items mesh', () => {
+  const s = scene([point({ id: 'a' }), point({ id: 'b', kind: 'intercom', offset: 4, height: 1.4 })]);
+  const items = () => {
+    const b = new MeshBuilder();
+    b.quad([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], 'builtin:furniture-white', { kind: 'item', entityId: 'chair' });
+    b.quad([[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], ELECTRICAL_DARK_MATERIAL, { kind: 'item', entityId: 'tv' });
+    return b.build();
+  };
+
+  it('adds no material group when the items mesh already has the dark one, and keeps every triangle with its owner', () => {
+    const base = items();
+    const merged = withElectricalDetails(base, s);
+    expect(merged.groups.map((g) => g.materialId)).toEqual(base.groups.map((g) => g.materialId));
+    const added = buildElectricalDetails(s).indices.length / 3;
+    expect(merged.indices.length / 3).toBe(base.indices.length / 3 + added);
+    expect(merged.owners.reduce((n, o) => n + o.count, 0)).toBe(merged.indices.length / 3);
+    expect(merged.owners.filter((o) => o.kind === 'electrical').map((o) => o.entityId).sort()).toEqual(['a', 'b']);
+    expect(merged.owners.find((o) => o.entityId === 'chair')!.count).toBe(2);
+    // sorted, contiguous, covering
+    let next = 0;
+    for (const o of merged.owners) {
+      expect(o.start).toBe(next);
+      next += o.count;
+    }
+    for (const g of merged.groups) expect(g.count % 3).toBe(0);
+    expect(Math.max(...merged.indices)).toBeLessThan(merged.positions.length / 3);
+  });
+
+  it('is what buildShell does, and leaves the items mesh alone without points', () => {
+    expect(buildShell(s, { items }).items.groups.map((g) => g.materialId).sort()).toEqual(['builtin:furniture-white', ELECTRICAL_DARK_MATERIAL].sort());
+    const none = scene([]);
+    const base = items();
+    expect(withElectricalDetails(base, none)).toBe(base);
+    expect(mergeMeshData(base, buildElectricalDetails(none))).toBe(base);
+  });
+});
+
+describe('electrical points: marker overlay mesh', () => {
+  const s = scene([point({ id: 'a' }), point({ id: 'b', kind: 'intercom', offset: 4, height: 1.4 }), point({ id: 'c', kind: 'double-socket', wallId: 'we', offset: 1 })]);
+
+  it('is one mesh, one unlit material group, 4 quads (8 triangles) around each plate', () => {
+    const m = buildElectricalMarkers(s);
+    expect(m.groups).toEqual([{ start: 0, count: 24 * 3, materialId: ELECTRICAL_MARKER_MATERIAL }]);
+    expect(new Set(m.owners.map((o) => o.entityId))).toEqual(new Set(['a', 'b', 'c']));
+    expect(buildElectricalMarkers(scene([])).indices.length).toBe(0);
+  });
+
+  it('floats 2 mm in front of the plates, on the room-facing face, around the plate', () => {
+    const m = buildElectricalMarkers(s);
+    const a = triangles(m, (o) => o.entityId === 'a');
+    const b = bounds(a);
+    expect([b.min[2], b.max[2]]).toEqual([expect.closeTo(0.012, 5), expect.closeTo(0.012, 5)]);
+    expect([b.min[0], b.max[0]]).toEqual([expect.closeTo(1.9 - 0.11, 5), expect.closeTo(1.9 + 0.11, 5)]); // 8 cm plate + 7 cm margin each side
+    for (const t of a) expect(t.n[2]).toBeGreaterThan(0.99);
+  });
+
+  it('is not part of the fittings mesh (no marker material in it)', () => {
+    expect(buildFittings(s).fittings.groups.some((g) => g.materialId === ELECTRICAL_MARKER_MATERIAL)).toBe(false);
   });
 });

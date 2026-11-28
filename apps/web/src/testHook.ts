@@ -89,7 +89,7 @@ function viewportReady(): boolean {
 
 function reflectsStores(): boolean {
   const { scene, rev } = useSceneStore.getState();
-  const { mode, selection, lighting, walkLightsOn, translucentDoors, buildingMode, camera, showPerson, person } = useViewStore.getState();
+  const { mode, selection, lighting, walkLightsOn, translucentDoors, buildingMode, camera, showPerson, showElectrical, person } = useViewStore.getState();
   return (
     renderedFrame !== null &&
     (camera === undefined || renderedFrame.pose === camera) &&
@@ -99,6 +99,7 @@ function reflectsStores(): boolean {
     renderedFrame.view.translucentDoors === translucentDoors &&
     renderedFrame.view.buildingMode === buildingMode &&
     renderedFrame.view.showPerson === showPerson &&
+    renderedFrame.view.showElectrical === showElectrical &&
     renderedFrame.view.person === person &&
     renderedFrame.view.selection === selection &&
     renderedFrame.view.lighting === effectiveLighting(lighting, mode, walkLightsOn, scene?.lights)
@@ -498,6 +499,7 @@ export function installTestHook(): void {
       await canvasReady;
       if (partial.translucentDoors !== undefined) useViewStore.getState().setTranslucentDoors(partial.translucentDoors);
       if (partial.showPerson !== undefined) useViewStore.getState().setShowPerson(partial.showPerson);
+      if (partial.showElectrical !== undefined) useViewStore.getState().setShowElectrical(partial.showElectrical);
       if (partial.buildingMode !== undefined) useViewStore.getState().setBuildingMode(partial.buildingMode);
       await whenRendered();
     },

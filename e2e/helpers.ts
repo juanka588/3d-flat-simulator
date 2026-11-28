@@ -14,6 +14,15 @@ export async function openApp(page: Page): Promise<void> {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
   }
+  // The marker outline of the electrical plates is on by default in the app; the specs measure the plain scene (draw-call
+  // budgets, pixels), so they start with it off. e2e/electrical.e2e.ts covers the overlay itself.
+  await page.addInitScript(() => {
+    try {
+      if (localStorage.getItem('flat.showElectrical') === null) localStorage.setItem('flat.showElectrical', '0');
+    } catch {
+      // storage blocked: the default applies
+    }
+  });
   await page.goto('/');
   await page.evaluate(() => window.__flat!.ready);
   await expect(page.locator('canvas')).toBeVisible();

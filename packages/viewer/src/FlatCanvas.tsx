@@ -2,8 +2,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { BUILTIN_MATERIALS } from '@flat/scene';
+import { BUILTIN_MATERIALS, buildElectricalMarkers, withElectricalDetails } from '@flat/scene';
 import { DoubleSide } from 'three';
+import { toBufferGeometry } from './geometry';
 import { buildItems } from '@flat/assets';
 import type { ShellMeshes } from '@flat/scene';
 import type { Scene, SiteContext } from '@flat/scene';
@@ -147,6 +148,7 @@ function FlatCanvasInner({ scene, view, showStructural = true, overlays, isManua
         ) : (
           <CameraRig key={`${view.mode}:${sceneKey(scene)}`} scene={scene} mode={view.mode} extraReach={contextReach(scene, view.lighting.showContext ? context : null)} framing={framing} pose={view.camera} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} itemOwnsArrows={arrowsBelongToItem(view.mode, view.selection)} />
         )}
+        {view.showElectrical === true && <ElectricalMarkers scene={scene} />}
         {view.showPerson === true && view.mode !== 'walk' && (
           <PersonGhost scene={scene} heightCm={view.personHeightCm} placement={placement} onMove={onPersonChange ? (x, z) => onPersonChange({ x, z, yawDeg: placement.yawDeg }) : undefined} />
         )}
@@ -181,6 +183,24 @@ export function FlatCanvas(props: FlatCanvasProps) {
 
 const noop = () => undefined;
 
+/** Name of the marker overlay mesh (the e2e and unit tests look for it). */
+export const ELECTRICAL_MARKERS_NAME = 'electrical-markers';
+
+/**
+ * A bright magenta outline around every electrical plate: ONE mesh, ONE unlit material, not pickable, not a shadow caster, and flagged
+ * `helper` so the segmentation passes skip it. Only mounted when the view asks for it (`showElectrical === true`).
+ */
+function ElectricalMarkers({ scene }: { scene: Scene }) {
+  const geometry = useMemo(() => toBufferGeometry(buildElectricalMarkers(scene)), [scene]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  if (geometry.index === null || geometry.index.count === 0) return null;
+  return (
+    <mesh name={ELECTRICAL_MARKERS_NAME} geometry={geometry} renderOrder={3} raycast={noop} userData={{ helper: true }}>
+      <meshBasicMaterial color="#ff1f8e" toneMapped={false} side={DoubleSide} />
+    </mesh>
+  );
+}
+
 function FrameReporter({ scene, view, onFrame }: { scene: Scene; view: ViewState; onFrame: NonNullable<FlatCanvasProps['onFrame']> }) {
   useFrame(() => onFrame({ scene, view }));
   return null;
@@ -206,7 +226,7 @@ function Shell({ scene, view, onSelect }: { scene: Scene; view: ViewState; onSel
             // The visual dressing (a mattress on a bed frame) is drawn for every item, also those drawn from a model.
             items: (() => {
               const drawn = scene.items.map((i) => (models.fallbacks.has(i.id) ? { ...i, mesh: models.fallbacks.get(i.id)! } : i));
-              return buildItems({ items: drawn.filter((i) => !models.claimed.has(i.id)) }, { dressed: drawn });
+              return withElectricalDetails(buildItems({ items: drawn.filter((i) => !models.claimed.has(i.id)) }, { dressed: drawn }), scene);
             })(),
           },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `claimed` is a new set per render; its content changes with `version`

@@ -132,7 +132,7 @@ const INIT_SCRIPT = `
 `;
 
 /** Runs inside the page. A string, not a function: the TS toolchain (tsx/esbuild) must not rewrite it. */
-const RENDER_SCRIPT = `async (a) => {
+export const RENDER_SCRIPT = `async (a) => {
   const f = window.__flat;
   if (!f) return { error: 'the viewer test hook is missing' };
   const timings = {};
@@ -148,7 +148,7 @@ const RENDER_SCRIPT = `async (a) => {
   }
   lap('scene');
   if (sceneError) return { error: sceneError };
-  if (f.setComfort) await f.setComfort({ translucentDoors: false, buildingMode: 'ghost' });
+  if (f.setComfort) await f.setComfort({ translucentDoors: false, buildingMode: 'ghost', showElectrical: false });
   await f.setLighting(a.lighting);
   lap('lighting');
   await f.setCamera(a.pose);

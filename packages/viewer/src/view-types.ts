@@ -42,6 +42,11 @@ export interface ViewState {
   buildingMode?: BuildingMode;
   /** Draw the translucent person (at the person height) in orbit and top views. Off unless `true` (renders for the assistant stay clean). */
   showPerson?: boolean;
+  /**
+   * Draw a bright outline around every socket, switch and door phone (one unlit overlay mesh, `electrical-markers`) so they are easy to
+   * spot. Off unless `true`: renders for the assistant never get it (see `?test` in viewStore and the render script).
+   */
+  showElectrical?: boolean;
   /** Ids of walls or rooms to flag in red (the plan-check finding under the pointer). */
   highlight?: readonly string[];
   /** Where the person stands (the last walk pose, or where the user dragged the ghost); null = the default walk start. */

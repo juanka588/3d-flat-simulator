@@ -65,7 +65,7 @@ export function App() {
   useUndoRedoKeys();
   useItemKeys();
   const { scene, source, warnings, errors, loadText } = useSceneStore();
-  const { mode, selection, lighting, personHeightCm, walkLightsOn, translucentDoors, buildingMode, camera, showPerson, person, highlight, setMode, select } = useViewStore();
+  const { mode, selection, lighting, personHeightCm, walkLightsOn, translucentDoors, buildingMode, camera, showPerson, showElectrical, person, highlight, setMode, select } = useViewStore();
   const setPerson = useViewStore((s) => s.setPerson);
   // A different flat: the person stands at its default walk start again.
   useEffect(() => setPerson(null), [source, setPerson]);
@@ -245,7 +245,7 @@ export function App() {
           <>
             <FlatCanvas
               scene={scene}
-              view={{ mode, selection, lighting: effectiveLighting(lighting, mode, walkLightsOn, scene.lights), personHeightCm, camera, translucentDoors, buildingMode, showPerson, person, highlight }}
+              view={{ mode, selection, lighting: effectiveLighting(lighting, mode, walkLightsOn, scene.lights), personHeightCm, camera, translucentDoors, buildingMode, showPerson, showElectrical, person, highlight }}
               context={context}
               showStructural={showStructural}
               isManualClock={isManualClock}

@@ -122,7 +122,10 @@ describe('buildFittings', () => {
       const m = buildFittings(s);
       expect(m.fittings.positions.every(Number.isFinite)).toBe(true);
       expect(m.glass.positions.every(Number.isFinite)).toBe(true);
-      expect(m.fittings.indices.length / 3 + m.glass.indices.length / 3).toBeLessThan(
+      // the electrical plates share the fittings mesh: budgeted on their own, a few tens of triangles each
+      const plates = m.fittings.owners.filter((o) => o.kind === 'electrical').reduce((n, o) => n + o.count, 0);
+      expect(plates).toBeLessThanOrEqual(s.electrical.length * 110);
+      expect(m.fittings.indices.length / 3 - plates + m.glass.indices.length / 3).toBeLessThan(
         s.openings.length * 260,
       );
       const withFittings = new Set([...m.fittings.owners, ...m.glass.owners].map((o) => o.entityId));

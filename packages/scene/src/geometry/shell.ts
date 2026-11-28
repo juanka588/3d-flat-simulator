@@ -1,6 +1,8 @@
 import type { Scene } from '../schema';
 import { emptyMesh } from './builder';
+import { buildElectricalDetails } from './electrical';
 import { buildFittings } from './fittings';
+import { mergeMeshData } from './merge';
 import { buildCeilings, buildFloors } from './floors';
 import type { MeshData, ShellMeshes } from './types';
 import { buildWalls } from './walls';
@@ -16,6 +18,15 @@ export function buildShell(scene: Scene, opts: { items?: (s: Pick<Scene, 'items'
     floors: buildFloors(scene),
     ceilings: buildCeilings(scene),
     ...buildFittings(scene),
-    items: (opts.items ?? emptyMesh)(scene),
+    items: withElectricalDetails((opts.items ?? emptyMesh)(scene), scene),
   };
+}
+
+/**
+ * An items mesh with the dark details of the electrical plates (pin holes, screens) merged in: they use the item material
+ * `builtin:furniture-dark`, which a furnished flat's items mesh already draws, so they cost no extra draw call. Viewers that rebuild the
+ * items mesh themselves (models) call this on their own.
+ */
+export function withElectricalDetails(items: MeshData, scene: Scene): MeshData {
+  return scene.electrical?.length ? mergeMeshData(items, buildElectricalDetails(scene)) : items;
 }
