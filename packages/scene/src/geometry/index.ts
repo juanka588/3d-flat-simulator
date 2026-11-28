@@ -3,6 +3,7 @@ export { MeshBuilder, emptyMesh, ownerAt } from './builder';
 export * from './materials';
 export { buildWalls } from './walls';
 export { buildFittings } from './fittings';
+export { ELECTRICAL_PROUD } from './electrical';
 export { buildFloors, buildCeilings, roomCeilingHeight, DEFAULT_CEILING_HEIGHT } from './floors';
 export { buildShell } from './shell';
 export { MAX_GAP_AREA_M2, SLAB_LIFT_M, gapSlabPieces, slabPieces, wallSlabPieces } from './slab';

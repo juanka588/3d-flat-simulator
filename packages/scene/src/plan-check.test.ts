@@ -38,6 +38,7 @@ function charmeSlot(): Scene {
   s.walls.find((w: any) => w.id === 'w-sejour-entree').start = [4.635, 4.635];
   s.walls = s.walls.filter((w: any) => w.id !== 'w-placard-ch2-west'); // the solid filler west of the wardrobe was added with the fix
   s.items = s.items.filter((i: any) => i.id !== 'placard-ch2');
+  s.electrical = []; // historical plan variant: the surveyed points reference the walls of the final plan
   return load(s);
 }
 function charmeTeInSdb(): Scene {
@@ -47,6 +48,7 @@ function charmeTeInSdb(): Scene {
   wall('w-te-south').end = [6.967, 6.367];
   s.rooms.find((r: any) => r.id === 'entree').polygon = [[4.433, 4.025], [5.843, 4.025], [5.843, 4.635], [8.68, 4.635], [8.68, 6.03], [4.67, 6.03], [4.67, 4.635], [4.433, 4.635]];
   s.rooms.find((r: any) => r.id === 'sdb').polygon = [[4.67, 6.1], [6.967, 6.1], [6.967, 7.68], [6.618, 7.68], [6.618, 8.28], [3.979, 8.28], [3.979, 6.58], [4.67, 6.58]];
+  s.electrical = []; // historical plan variant: the surveyed points reference the walls of the final plan
   return load(s);
 }
 

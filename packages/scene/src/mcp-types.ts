@@ -246,6 +246,8 @@ export const RoomDescription = z.strictObject({
   walls: z.array(RoomWallDescription),
   openings: z.array(RoomOpeningDescription),
   lights: z.array(RoomLightDescription),
+  /** Sockets, switches and door phones of the room, one compact string; absent when there are none. */
+  electrical: z.string().optional(),
   /** Target illuminance for the room type vs what the lights give now, and a grid that would reach it. */
   lighting_plan: RoomLightingPlan,
   /** Daylight for `date` (default: the session lighting date). Null fields: not computable (e.g. no windows). */

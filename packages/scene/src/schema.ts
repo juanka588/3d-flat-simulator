@@ -5,6 +5,7 @@ import { Clearance, Dims, EntityId, ItemMount, NAME_MAX, NameString, Sku, stripC
 import { ProductRef, ProductSnapshot } from './products';
 import { Relation } from './placement/types';
 import { zoneProblems } from './geometry/zones';
+import { electricalFace } from './geometry/electrical-face';
 
 export { EntityId, NAME_MAX, stripControlChars, Vec2 };
 
@@ -35,6 +36,7 @@ export const LIMITS = {
   polygonVertices: 500,
   items: 5000,
   lights: 1000,
+  electrical: 1000,
   materials: 1000,
   /** Floor zones in one room. */
   floorZonesPerRoom: 32,
@@ -385,6 +387,36 @@ export function lightIssues(light: Light): string[] {
 }
 
 
+/** Plate size (width x height, m) of each kind of electrical point, as drawn. */
+export const ELECTRICAL_PLATE = {
+  socket: { w: 0.08, h: 0.08 },
+  'double-socket': { w: 0.15, h: 0.08 },
+  switch: { w: 0.08, h: 0.08 },
+  intercom: { w: 0.12, h: 0.18 },
+  /** A light switch above a socket on one plate. */
+  'switch-socket': { w: 0.08, h: 0.15 },
+} as const;
+export type ElectricalKind = keyof typeof ELECTRICAL_PLATE;
+
+/**
+ * An electrical point (socket, switch, door phone) on a wall face. `offset` is metres along the wall from its start to
+ * the centre of the plate (like `Opening.offset`), `height` metres from the floor to the centre. The plate sits on the
+ * face of the wall that looks into `roomId`, which must be a room the wall borders.
+ */
+export const ElectricalPoint = z.strictObject({
+  id: Id,
+  kind: z.enum(['socket', 'double-socket', 'switch', 'intercom', 'switch-socket']).describe('Kind of point (switch-socket: a switch above a socket on one plate).'),
+  wallId: Id.describe('Wall carrying the point.'),
+  roomId: Id.describe('Room whose side of the wall the point is on.'),
+  offset: z.number().describe('Metres along the wall from its start to the centre of the plate.'),
+  height: z.number().describe('Metres from the floor to the centre of the plate.'),
+  side: z
+    .enum(['left', 'right'])
+    .optional()
+    .describe('Wall face (`left`/`right` of the walking direction start to end). Only needed for a partition inside the room, which borders it on both faces; otherwise it is the face that looks into the room.'),
+});
+export type ElectricalPoint = z.infer<typeof ElectricalPoint>;
+
 export const Site = z.strictObject({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -413,6 +445,8 @@ export const SceneBase = z.strictObject({
   rooms: z.array(Room).max(LIMITS.rooms, `too many rooms (max ${LIMITS.rooms})`).default([]),
   items: z.array(Item).max(LIMITS.items, `too many items (max ${LIMITS.items})`).default([]),
   lights: z.array(Light).max(LIMITS.lights, `too many lights (max ${LIMITS.lights})`).default([]),
+  /** Sockets, switches and door phones on wall faces. Optional; omitted from serialised files when empty. */
+  electrical: z.array(ElectricalPoint).max(LIMITS.electrical, `too many electrical points (max ${LIMITS.electrical})`).default([]),
 });
 
 /**
@@ -424,7 +458,7 @@ export const Scene = SceneBase.superRefine((scene, ctx) => {
     ctx.addIssue({ code: 'custom', path, message });
 
   const ids = new Map<string, string>();
-  const collections = ['materials', 'walls', 'openings', 'rooms', 'items', 'lights'] as const;
+  const collections = ['materials', 'walls', 'openings', 'rooms', 'items', 'lights', 'electrical'] as const;
   for (const key of collections) {
     scene[key].forEach((entity, index) => {
       const seen = ids.get(entity.id);
@@ -519,6 +553,27 @@ export const Scene = SceneBase.superRefine((scene, ctx) => {
         const f = (d: { w: number; d: number; h: number }) => `${d.w} x ${d.d} x ${d.h} m`;
         issue(['items', i, 'dims'], `dims ${f(check.actual)} differ by more than 2% from generator "${check.generator}" (${f(check.expected)})`);
       }
+    }
+  });
+  scene.electrical.forEach((point, i) => {
+    const wall = walls.get(point.wallId);
+    if (!wall) issue(['electrical', i, 'wallId'], `unknown wall "${point.wallId}"`);
+    checkRoom(point.roomId, ['electrical', i, 'roomId']);
+    if (!wall) return;
+    const length = wallLength(wall);
+    if (point.offset < -EPSILON || point.offset > length + EPSILON) {
+      issue(['electrical', i, 'offset'], `offset ${point.offset} m is outside wall "${wall.id}" (0-${length.toFixed(2)} m)`);
+    }
+    if (point.height < -EPSILON || point.height > wall.height + EPSILON) {
+      issue(['electrical', i, 'height'], `height ${point.height} m is outside 0-${wall.height} m (wall "${wall.id}")`);
+    }
+    const face = roomIds.has(point.roomId) ? electricalFace(scene, point) : undefined;
+    if (face && !face.ok) {
+      const message = {
+        side_needed: `wall "${wall.id}" stands inside room "${point.roomId}" and has two faces in it: say which with side "left" or "right"`,
+        side_not_bordering: `the ${point.side} face of wall "${wall.id}" does not look into room "${point.roomId}"`,
+      }[face.reason as 'side_needed' | 'side_not_bordering'] ?? `wall "${wall.id}" does not border room "${point.roomId}"`;
+      issue(['electrical', i, face.reason === 'side_needed' || face.reason === 'side_not_bordering' ? 'side' : 'roomId'], message);
     }
   });
   const itemIds = new Set(scene.items.map((it) => it.id));

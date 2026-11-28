@@ -25,6 +25,7 @@ function brokenCharme(): unknown {
   s.items = s.items.filter((i) => i.id !== 'placard-ch2');
   const wall = (id: string) => s.walls.find((w) => w.id === id)!;
   s.walls = s.walls.filter((w) => w.id !== 'w-placard-ch2-west'); // the solid filler west of the wardrobe came with the fix
+  (s as unknown as { electrical?: unknown[] }).electrical = []; // the moved walls would carry the surveyed sockets off their faces
   wall('w-ch2-south-west').end = [4.485, 4.6]; // the 11.5 cm slot to w-sejour-entree
   wall('w-sejour-entree').start = [4.635, 4.635];
   wall('w-te-west').start = [6.336, 6.1];

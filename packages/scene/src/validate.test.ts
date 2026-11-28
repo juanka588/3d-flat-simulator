@@ -47,6 +47,7 @@ describe('validateScene on fixtures', () => {
     bad.lights.push({ id: 'l-out', type: 'point', position: [30, 30], elevation: 2, lumens: 100 });
     bad.lights.push({ id: 'l-hi', type: 'point', position: [2, 1], elevation: 3, lumens: 100, roomId: 'alcove' });
     bad.walls = bad.walls.filter((w: any) => w.id !== 'w-ch2-ch1');
+    bad.electrical = bad.electrical.filter((p: any) => p.wallId !== 'w-ch2-ch1');
     const w = validateScene(load(bad)).warnings;
     const found = new Set(w.map((x) => x.code));
     expect(found).toContain('opening-near-junction');

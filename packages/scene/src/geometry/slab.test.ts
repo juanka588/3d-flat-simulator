@@ -167,6 +167,7 @@ describe('the ceiling covers the whole flat (no hole at the top)', () => {
     ] as never;
     copy.items = [] as never;
     copy.lights = [] as never;
+    copy.electrical = [] as never;
     const s = Scene.parse(copy);
     // The void between v1 and v2 runs under the two side strips to the outer walls: 6.8 x 0.8 m = 5.4 m2, one big enclosed void.
     expect(gapSlabPieces(s)).toEqual([]);

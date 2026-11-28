@@ -26,7 +26,7 @@ export const CLASS_COLORS: Readonly<Record<PassClass, readonly [number, number, 
   other: [255, 0, 255],
 };
 
-export type EntityKind = 'wall' | 'opening' | 'floor' | 'ceiling' | 'item' | 'light' | 'context';
+export type EntityKind = 'wall' | 'opening' | 'floor' | 'ceiling' | 'item' | 'light' | 'context' | 'electrical';
 
 export interface Entity {
   /** `wall:<id>`, `opening:<id>`, `floor:<roomId>` (`floor:<roomId>/<zoneId>` for a floor zone), `ceiling:<roomId>`, `item:<id>`, `light:<id>` or `context`. */
@@ -152,6 +152,8 @@ export class SceneIndex {
         return this.itemEntity(o.entityId);
       case 'context':
         return this.contextEntity();
+      case 'electrical':
+        return this.entity(`electrical:${o.entityId}`, { kind: 'electrical', id: o.entityId, class: 'other' });
     }
   }
 }

@@ -1,4 +1,5 @@
 import { ceilingMaterial, floorMaterial, roomSideFinish, wallFaceMaterial } from './geometry/materials';
+import { electricalFace } from './geometry/electrical-face';
 import { roomWallSides, type WallSideName } from './geometry/room-sides';
 import type { SiteContext } from './context/schema';
 import { roomDaylightFactors, wallSideRooms } from './lighting/daylight';
@@ -14,7 +15,7 @@ import type { ItemBox } from './placement/footprint';
 import { compassWord, roomWallEdges, type WallEdge } from './placement/relations';
 import type { FinishSource } from './mcp-types';
 import { roomStats } from './stats';
-import type { Light, Opening, Room, Scene, Vec2, Wall } from './schema';
+import type { ElectricalKind, Light, Opening, Room, Scene, Vec2, Wall } from './schema';
 import { wallLeftNormal, wallLength } from './schema';
 import { structuralInfo } from './structural';
 import { pointInPolygon } from './validate';
@@ -231,6 +232,7 @@ export function describeRoom(
     walls: wallDescs,
     openings,
     lights,
+    ...electricalOf(scene, roomId),
     lighting_plan,
     daylight: {
       date: lighting.date,
@@ -242,6 +244,51 @@ export function describeRoom(
     },
     items: roomItems(scene, room),
   };
+}
+
+// ---- electrical -------------------------------------------------------------------------------------
+
+const KIND_WORDS: Record<ElectricalKind, [string, string]> = {
+  socket: ['socket', 'sockets'],
+  'double-socket': ['double socket', 'double sockets'],
+  switch: ['switch', 'switches'],
+  intercom: ['intercom', 'intercoms'],
+  'switch-socket': ['switch+socket', 'switch+sockets'],
+};
+const KIND_SHORT: Record<ElectricalKind, string> = { socket: 'socket', 'double-socket': 'double', switch: 'switch', intercom: 'intercom', 'switch-socket': 'sw+sock' };
+
+/**
+ * One compact string for `describe_room`: the counts, then the points grouped by wall face as
+ * `wallId N: kind offset@height, ...` (N = side of the room the wall is on) with offset = metres along the wall from its start and height = metres
+ * above the floor. `{}` (field absent) when the room has no points.
+ */
+function electricalOf(scene: Scene, roomId: string): { electrical?: string } {
+  const points = scene.electrical.filter((p) => p.roomId === roomId);
+  if (points.length === 0) return {};
+  const counts = (Object.keys(KIND_WORDS) as ElectricalKind[])
+    .map((k) => [k, points.filter((p) => p.kind === k).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${KIND_WORDS[k][n === 1 ? 0 : 1]}`);
+  const north = scene.site.northAngle;
+  const walls = new Map(scene.walls.map((w) => [w.id, w]));
+  const byFace = new Map<string, { wallId: string; side: WallSideName; list: typeof points }>();
+  for (const p of points) {
+    const face = electricalFace(scene, p);
+    const side: WallSideName = face.ok ? face.side : 'left';
+    const key = `${p.wallId}|${side}`;
+    const group = byFace.get(key) ?? { wallId: p.wallId, side, list: [] };
+    group.list.push(p);
+    byFace.set(key, group);
+  }
+  const groups = [...byFace.values()].map(({ wallId, side, list }) => {
+    const n = wallLeftNormal(walls.get(wallId)!);
+    const into: Vec2 = side === 'left' ? n : [-n[0], -n[1]];
+    const entries = [...list]
+      .sort((a, b) => a.offset - b.offset)
+      .map((p) => `${KIND_SHORT[p.kind]} ${r2(p.offset)}@${r2(p.height)}`);
+    return `${wallId} ${compassWord([-into[0], -into[1]], north)}: ${entries.join(', ')}`;
+  });
+  return { electrical: `${counts.join(', ')}: ${groups.join('; ')}` };
 }
 
 // ---- items ------------------------------------------------------------------------------------------

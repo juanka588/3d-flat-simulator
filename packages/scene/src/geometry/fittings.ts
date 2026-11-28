@@ -1,5 +1,6 @@
 import type { Opening, Scene, Wall } from '../schema';
 import { MeshBuilder } from './builder';
+import { addElectrical } from './electrical';
 import { computeWallJunctions } from './junctions';
 import { clampedOpeningSpans } from './openings';
 import { emitQuad, frameDir, framePoint, wallFrame, type WallFrame } from './walls';
@@ -40,7 +41,7 @@ function box(
 }
 
 /**
- * Frames, door leaves (opaque) and glass panes (transparent). Hole extents come from
+ * Frames, door leaves (opaque), electrical plates (with the frames) and glass panes (transparent). Hole extents come from
  * `clampedOpeningSpans`, the same helper that cuts the walls, so every fitting lies inside
  * its hole even next to junctions. Passages get nothing; doors/windows get a frame (no
  * threshold at sill 0).
@@ -76,6 +77,7 @@ export function buildFittings(scene: Scene): { fittings: MeshData; glass: MeshDa
       buildOpening(fit, glass, wall, f, byId.get(hole.openingId)!, hole);
     }
   }
+  addElectrical(fit, scene);
   return { fittings: fit.build(), glass: glass.build() };
 }
 

@@ -86,7 +86,7 @@ export async function buildSummary(deps: Deps, detail: 'brief' | 'full'): Promis
     rev,
     units: 'm',
     site: { latitude: scene.site.latitude, longitude: scene.site.longitude, northAngle: scene.site.northAngle, timezone: scene.site.timezone, ...(scene.site.address ? { address: scene.site.address } : {}) },
-    counts: { rooms: scene.rooms.length, walls: scene.walls.length, openings: scene.openings.length, lights: lights.length, lightsOn: lights.filter((l) => l.on).length, items: scene.items.length, materials: scene.materials.length },
+    counts: { rooms: scene.rooms.length, walls: scene.walls.length, openings: scene.openings.length, lights: lights.length, electrical: scene.electrical.length, lightsOn: lights.filter((l) => l.on).length, items: scene.items.length, materials: scene.materials.length },
     defaults: scene.defaults,
     lighting: { date: sessionLighting(deps.session).date, time: sessionLighting(deps.session).time },
     ...(hist.ok ? { history: historyPart(hist.data) } : {}),

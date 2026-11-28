@@ -19,5 +19,7 @@ function canonical(value: unknown): unknown {
  * `loadSceneText(serializeScene(s))` yields a scene that serialises to the same bytes.
  */
 export function serializeScene(scene: Scene): string {
-  return `${JSON.stringify(canonical(scene), null, 2)}\n`;
+  // `electrical` is optional: scenes without points keep their old bytes.
+  const { electrical, ...rest } = scene;
+  return `${JSON.stringify(canonical(electrical.length ? scene : rest), null, 2)}\n`;
 }

@@ -12,7 +12,7 @@ const EPS = 1e-6;
 const MIN_AREA = 1e-9;
 
 type Range = [number, number];
-type Owner = { kind: 'wall' | 'opening'; entityId: string; face?: WallFace };
+type Owner = { kind: 'wall' | 'opening' | 'electrical'; entityId: string; face?: WallFace };
 
 /**
  * A wall's local frame. `s` runs along the centreline from `start`, `d` across the wall

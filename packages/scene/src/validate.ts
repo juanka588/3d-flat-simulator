@@ -310,6 +310,22 @@ function collect(scene: Scene): { warnings: ValidationWarning[]; advisories: Pla
     }
   }
 
+  // Electrical points that fall inside a door or window span of their wall (the plate would hang in the hole).
+  scene.electrical.forEach((point, i) => {
+    for (const o of scene.openings) {
+      if (o.wallId !== point.wallId) continue;
+      const inSpan = Math.abs(point.offset - o.offset) <= o.width / 2 && point.height >= o.sill && point.height <= o.sill + o.height;
+      if (!inSpan) continue;
+      warnings.push({
+        code: 'electrical-in-opening',
+        message: `${point.kind} "${point.id}" at ${point.offset} m on wall "${point.wallId}" falls inside the span of ${o.type} "${o.id}"`,
+        entityIds: [point.id, o.id],
+        path: `electrical[${i}]`,
+      });
+      break;
+    }
+  });
+
   // Lights outside every room, in the wrong room, or above the ceiling.
   scene.lights.forEach((light, i) => {
     const containing = scene.rooms.filter((r) => pointInPolygon(light.position, r.polygon));

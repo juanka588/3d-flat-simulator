@@ -139,5 +139,32 @@
     { "id": "l-wc", "name": "WC spot", "type": "spot", "roomId": "wc", "position": [9.46, 5.32], "elevation": 2.45, "angle": 150, "lumens": 400, "kelvin": 3000 },
     { "id": "l-balcon", "name": "Balcony wall light", "type": "point", "roomId": "balcon", "position": [-0.35, 4.0], "elevation": 2.1, "lumens": 400, "kelvin": 2700 },
     { "id": "l-sdb-mirror", "name": "Bathroom mirror wall light", "type": "point", "roomId": "sdb", "position": [4.73, 8.2], "elevation": 1.95, "lumens": 400, "kelvin": 4000 }
+  ],
+  "electrical": [
+    { "id": "sock-alcove-1", "kind": "socket", "wallId": "w-sejour-ch2", "roomId": "alcove", "offset": 0.86, "height": 0.3 },
+    { "id": "sock-alcove-2", "kind": "socket", "wallId": "w-west", "roomId": "alcove", "offset": 8.17, "height": 0.3 },
+    { "id": "sw-alcove-1", "kind": "switch", "wallId": "w-alcove", "roomId": "alcove", "offset": 1.15, "height": 1.1 },
+    { "id": "sock-sejour-1", "kind": "socket", "wallId": "w-alcove", "roomId": "sejour", "offset": 1.65, "height": 0.3 },
+    { "id": "sw-sejour-1", "kind": "switch", "wallId": "w-alcove", "roomId": "sejour", "offset": 1.15, "height": 1.1 },
+    { "id": "sock-sejour-2", "kind": "socket", "wallId": "w-alcove", "roomId": "sejour", "offset": 3.94, "height": 0.3 },
+    { "id": "sock-sejour-3", "kind": "socket", "wallId": "w-west", "roomId": "sejour", "offset": 2.84, "height": 0.3 },
+    { "id": "ss-sejour-2", "kind": "switch-socket", "wallId": "w-sejour-entree", "roomId": "sejour", "offset": 1.08, "height": 1.05 },
+    { "id": "ss-sejour-3", "kind": "switch-socket", "wallId": "w-fridge-top", "roomId": "sejour", "offset": 0.514, "height": 1.05, "side": "left" },
+    { "id": "sock-sejour-6", "kind": "socket", "wallId": "w-niche-west", "roomId": "sejour", "offset": 0.525, "height": 0.3 },
+    { "id": "dbl-sejour-1", "kind": "double-socket", "wallId": "w-niche-west", "roomId": "sejour", "offset": 0.895, "height": 0.3 },
+    { "id": "sock-ch2-1", "kind": "socket", "wallId": "w-sejour-ch2", "roomId": "ch2", "offset": 2.97, "height": 0.3 },
+    { "id": "dbl-ch2-1", "kind": "double-socket", "wallId": "w-ch2-ch1", "roomId": "ch2", "offset": 2.4, "height": 0.3 },
+    { "id": "sock-ch1-1", "kind": "socket", "wallId": "w-east", "roomId": "ch1", "offset": 2.9, "height": 0.3 },
+    { "id": "dbl-ch1-1", "kind": "double-socket", "wallId": "w-ch2-ch1", "roomId": "ch1", "offset": 2.26, "height": 0.3 },
+    { "id": "ss-wc-1", "kind": "switch-socket", "wallId": "w-wc-west", "roomId": "wc", "offset": 1.085, "height": 1.05 },
+    { "id": "intercom-entree-1", "kind": "intercom", "wallId": "w-landing", "roomId": "entree", "offset": 1.515, "height": 1.4 },
+    { "id": "ss-entree-1", "kind": "switch-socket", "wallId": "w-landing", "roomId": "entree", "offset": 1.285, "height": 1.05 },
+    { "id": "sw-entree-2", "kind": "switch", "wallId": "w-sejour-entree", "roomId": "entree", "offset": 1.16, "height": 1.1 },
+    { "id": "ss-sdb-1", "kind": "switch-socket", "wallId": "w-te-west", "roomId": "sdb", "offset": 0.135, "height": 1.05 },
+    { "id": "sock-sdb-2", "kind": "socket", "wallId": "w-south", "roomId": "sdb", "offset": 1.118, "height": 1.1 },
+    { "id": "sock-sdb-3", "kind": "socket", "wallId": "w-south", "roomId": "sdb", "offset": 0.808, "height": 0.5 },
+    { "id": "ss-ch1-1", "kind": "switch-socket", "wallId": "w-placard-ch1-west", "roomId": "ch1", "offset": 0.13, "height": 1.05, "side": "left" },
+    { "id": "sw-entree-4", "kind": "switch", "wallId": "w-ch1-south", "roomId": "entree", "offset": 0.975, "height": 1.1 },
+    { "id": "sw-ch2-1", "kind": "switch", "wallId": "w-placard-ch2-east", "roomId": "ch2", "offset": 0.47, "height": 1.1 }
   ]
 }

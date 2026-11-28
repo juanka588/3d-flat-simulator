@@ -94,6 +94,8 @@ export interface SceneSummary {
   doorCount: number;
   windowCount: number;
   lightCount: number;
+  /** Electrical points (sockets, switches, door phones). */
+  electricalCount: number;
   itemCount: number;
 }
 
@@ -108,6 +110,7 @@ export function summarizeScene(scene: Scene): SceneSummary {
     doorCount: scene.openings.filter((o) => o.type === 'door').length,
     windowCount: scene.openings.filter((o) => o.type === 'window').length,
     lightCount: scene.lights.length,
+    electricalCount: scene.electrical.length,
     itemCount: scene.items.length,
   };
 }

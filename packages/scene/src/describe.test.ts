@@ -182,10 +182,10 @@ describe('describeRoom', () => {
     expect(d.lights.find((l) => l.id === 'l-sejour')).toMatchObject({ on: false, kelvin: 4000 });
   });
 
-  it('stays within the token budget (<= 8500 chars of JSON) for every Charme room', () => {
+  it('stays within the token budget (<= 9000 chars of JSON) for every Charme room', () => {
     for (const room of charme.rooms) {
       const json = JSON.stringify(describeRoom(charme, room.id, light));
-      expect(json.length, room.id).toBeLessThanOrEqual(8500); // the surveyed séjour kitchen has two more units
+      expect(json.length, room.id).toBeLessThanOrEqual(9000); // the surveyed séjour kitchen has two more units, and its electrical points add ~450 chars
     }
   });
 

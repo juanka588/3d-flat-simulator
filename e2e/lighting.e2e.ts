@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { findWallShadowProbes } from './shadow-rays';
 import type { RayFlat } from './shadow-rays';
-import { charmeFlat, columnLuma, expectLighting, flat, floorPoint, inPolygon, maxSecondDifference, meanLuma, meanLumas, openApp, rendered, savePng } from './helpers';
+import { charmeFlat, columnLuma, expectLighting, flat, floorPoint, inPolygon, loadScene, maxSecondDifference, meanLuma, meanLumas, openApp, rendered, savePng } from './helpers';
 
 /** Budget for a steady frame (nothing changed since the previous one: no shadow-map passes). */
 const MAX_DRAW_CALLS = 70;
@@ -166,6 +166,14 @@ test.describe('lamp shadows have no acne (no stripes on walls in walk view)', ()
   };
 
   test('kitchen panel: the lit side wall is smooth along a vertical scanline', async ({ page }) => {
+    // The surveyed kitchen light is a dome pendant; this acne check needs a ceiling panel grazing the side wall, so it loads one.
+    // (Without the fridge, the open shelf beside it and the socket plates: since the survey they stand where the scanline looks,
+    // and their edges are geometry, not acne.)
+    const withPanel = structuredClone(charmeFlat) as unknown as { lights: Record<string, unknown>[]; items: { id: string }[] };
+    withPanel.items = withPanel.items.filter((i) => i.id !== 'kitchen-niche-shelf' && i.id !== 'kitchen-fridge-f');
+    (withPanel as unknown as { electrical: unknown[] }).electrical = []; // socket plates are geometry edges, not acne
+    withPanel.lights = withPanel.lights.map((l) => (l['id'] === 'l-cuisine' ? { id: 'l-cuisine', name: 'Kitchen panel', type: 'area', roomId: 'sejour', position: [2.0, 7.6], elevation: 2.48, width: 1.2, depth: 0.3, lumens: 2500, kelvin: 3500 } : l));
+    expect(await loadScene(page, withPanel)).toBe(true);
     await setLighting(page, { sunEnabled: false, lamps: onlyLamps(['l-cuisine']) });
     await walk(page, 2.0, 4.6, 180);
     // The left edge of the view: the wall face beside the camera, lit at a grazing angle by the panel (where acne shows).
