@@ -45,7 +45,7 @@ describe('bath screen', () => {
     expect((tub.mesh as unknown as { params: { tapEnd: string } }).params.tapEnd).toBe('right');
     const t = rect('sdb-bathtub');
     const r = rect('sdb-bath-screen');
-    expect(r.minY).toBeCloseTo(6.64, 3); // the wall channel is on the face of the tap-end wall (w-niche-north, centre y 6.605, 7 cm thick)
+    expect(r.minY).toBeCloseTo(6.58, 3); // the wall channel is on the face of the tap-end wall (w-niche-north, centre y 6.545, 7 cm thick: the 1.70 m scanned niche)
     expect(r.minY - t.minY).toBeLessThan(0.05);
     expect(r.maxY - r.minY).toBeCloseTo(0.75, 3);
     expect(r.minX).toBeGreaterThanOrEqual(t.maxX - 1e-6); // along the open (front) side of the tub

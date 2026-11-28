@@ -64,11 +64,11 @@ describe('viewFacts', () => {
     const sdb = viewFacts(scene, 'sdb', roomViews(scene, 'sdb')[0]!.pose);
     expect(sdb.roomWindowless).toBe(true);
     expect(sdb.fittingsText).toMatch(/bath screen/);
-    // the focus view (standing at x 6.46, looking west at the bath) no longer has the machine (6.26, 7.97) in frame: the doorway view of the same room does
+    // the focus view (standing at x 6.46, looking west at the bath) and the doorway view frame the surveyed 1.70 m bath; the doorway view adds the vanity
     const doorway = viewFacts(scene, 'sdb', roomViews(scene, 'sdb').find((v) => v.id === 'doorway')!.pose);
     expect(doorway.roomWindowless).toBe(true);
     expect(doorway.fittingsText).toMatch(/bath screen/);
-    expect(doorway.fittingsText).toMatch(/washing machine/);
+    expect(doorway.fittingsText).toMatch(/vanity/);
   });
 
   it('a camera that is not a walk pose yields no facts', () => {

@@ -292,7 +292,7 @@ describe('kitchen (CUISINE), transcribed from the plan', () => {
     const run = ['kitchen-cooktop-cui', 'kitchen-sink-tri'].map(rect);
     for (const r of run) {
       near(r.maxY, 8.28); // against the inner face of the south wall
-      near(r.maxY - r.minY, 0.6);
+      near(r.maxY - r.minY, 0.63); // RoomPlan base run 0.63 deep
     }
     near(run[0]!.maxX, run[1]!.minX);
     near(run[0]!.maxX - run[0]!.minX, 0.6);
