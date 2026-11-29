@@ -215,7 +215,7 @@ export function App() {
         {scene && <PlanBadge scene={scene} />}
         <ModeToolbar mode={mode} onChange={changeMode} />
         {mode === 'walk' && (
-          <p className="hint">Click the view to look around, arrows to move, W/A/S/D (ZQSD on AZERTY) to look, Esc to leave.</p>
+          <p className="hint">Click the view to look around, arrows to move, W/A/S/D (ZQSD on AZERTY) to look, Esc to leave. With a wall item selected, Shift+↑/↓ or PageUp/PageDown raise or lower it (PageUp/PageDown: 5 cm, Shift 1, Alt 25).</p>
         )}
         <ViewSettings />
         <SceneLoader fixtureId={fixtureId} onPickFixture={pickFixture} onFile={(f) => void loadFile(f)} />

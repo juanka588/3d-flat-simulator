@@ -1,7 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, ConeGeometry, DoubleSide, EdgesGeometry, MeshBasicMaterial, Raycaster, RingGeometry, Vector2 } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, EdgesGeometry, MeshBasicMaterial, Raycaster, RingGeometry, Vector2 } from 'three';
 import { itemDims, itemMountOf } from '@flat/scene';
 import type { Item, Scene } from '@flat/scene';
 import { useCatalogStore } from '../catalog/catalogStore';
@@ -33,7 +33,10 @@ function materialsFor(color: string) {
 const GIZMO_COLOR = '#ff9f1a';
 const gizmoMaterial = new MeshBasicMaterial({ color: GIZMO_COLOR, transparent: true, opacity: 0.85, depthTest: false, side: DoubleSide, toneMapped: false });
 const hitMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-const handleGeometry = new ConeGeometry(0.06, 0.14, 12);
+// The elevation handle: an orange up arrow above the item, a down arrow below it and a stem along its side (big enough to hit from the orbit view).
+const handleGeometry = new ConeGeometry(0.1, 0.2, 14);
+const handleDownGeometry = new ConeGeometry(0.1, 0.2, 14).rotateX(Math.PI);
+const stemGeometry = new CylinderGeometry(0.018, 0.018, 1, 8);
 
 /**
  * Everything that lives in the 3D view for placing things (M5.13): the ghost shown while dragging a card or an
@@ -147,7 +150,11 @@ function Gizmo({ item }: { item: Item }) {
       <mesh name="gizmo-move" geometry={unitBox} material={hitMaterial} scale={[dims.w, dims.h, dims.d]} onPointerDown={onMove} />
       <mesh name="gizmo-rotate" geometry={ring} material={gizmoMaterial} position={[0, -item.elevation + 0.02, 0]} renderOrder={30} onPointerDown={onRotate} />
       {mount !== 'floor' && (
-        <mesh name="gizmo-elevate" geometry={handleGeometry} material={gizmoMaterial} position={[0, dims.h + 0.12, 0]} renderOrder={30} onPointerDown={onElevate} />
+        <>
+          <mesh name="gizmo-elevate-stem" geometry={stemGeometry} material={gizmoMaterial} position={[0, dims.h / 2 + 0.1, 0]} scale={[1, dims.h + 0.5, 1]} renderOrder={29} raycast={() => null} />
+          <mesh name="gizmo-elevate" geometry={handleGeometry} material={gizmoMaterial} position={[0, dims.h + 0.25, 0]} renderOrder={30} onPointerDown={onElevate} />
+          <mesh name="gizmo-elevate-down" geometry={handleDownGeometry} material={gizmoMaterial} position={[0, -0.22, 0]} renderOrder={30} onPointerDown={onElevate} />
+        </>
       )}
     </group>
   );

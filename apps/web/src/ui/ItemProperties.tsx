@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { ApiError, getProduct, serverRef } from '../catalog/api';
 import { useProductPhoto } from '../catalog/use-product-photo';
 import { flashNotice } from '../catalog/catalogStore';
+import { applyElevation, elevationStep, hasElevation, maxElevation } from '../catalog/elevation';
 import { formatDate, formatDims, formatPrice, isBuiltIn, isStale, itemName } from '../catalog/format';
 import { snapshotOf } from '../catalog/place';
 import { useSceneStore } from '../state/sceneStore';
@@ -80,6 +81,61 @@ export function variantSnapshot(record: ProductRecord, base: ProductSnapshot, sk
 }
 
 export const LOCK_HINT = 'Lock keeps this item where it is (the assistant cannot move it). Its price still counts in the total; only existing furniture is free.';
+
+export const ELEVATION_HINT = 'Shift+↑/↓ or PageUp/PageDown: raise or lower it 5 cm (PageUp/PageDown with Shift 1 cm, Alt/Option 25 cm); in the 3D view drag the orange arrows above and below it.';
+
+/** Height of a wall or ceiling mount above the floor: down / up buttons (5 cm, Shift 1, Alt 25) and a field in cm, each through the checked `item.move`. */
+export function ElevationControl({ scene, item }: { scene: Scene; item: Item }) {
+  const hintId = useId();
+  const max = maxElevation(scene, item);
+  const cm = String(Math.round(item.elevation * 1000) / 10);
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    const raw = draft;
+    setDraft(null);
+    if (raw === null) return;
+    const v = Number(raw.replace(',', '.'));
+    if (raw.trim() === '' || !Number.isFinite(v)) return flashNotice('Type the height above the floor in centimetres.');
+    applyElevation(scene, item, v / 100, { coalesce: false });
+  };
+  const step = (sign: 1 | -1) => (e: { shiftKey: boolean; altKey: boolean }) => {
+    setDraft(null);
+    applyElevation(scene, item, item.elevation + sign * elevationStep(e));
+  };
+  return (
+    <div className="elevation-control" data-testid="elevation-control">
+      <label htmlFor={`${hintId}-field`}>Height above floor (cm)</label>
+      <div className="elevation-row">
+        <button type="button" onClick={step(-1)} disabled={item.elevation <= 0} aria-label="Lower 5 cm (Shift 1 cm, Alt 25 cm)" title="Lower 5 cm (Shift 1 cm, Alt/Option 25 cm; PageDown)" data-testid="elevation-down">
+          ▼
+        </button>
+        <input
+          id={`${hintId}-field`}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={Math.floor(max * 100)}
+          step={1}
+          value={draft ?? cm}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit();
+            else if (e.key === 'Escape') setDraft(null);
+          }}
+          aria-describedby={hintId}
+          data-testid="elevation-field"
+        />
+        <button type="button" onClick={step(1)} disabled={item.elevation >= max} aria-label="Raise 5 cm (Shift 1 cm, Alt 25 cm)" title="Raise 5 cm (Shift 1 cm, Alt/Option 25 cm; PageUp)" data-testid="elevation-up">
+          ▲
+        </button>
+      </div>
+      <span id={hintId} className="hint" data-testid="elevation-hint">
+        {ELEVATION_HINT} Up to {Math.floor(max * 100)} cm (the ceiling).
+      </span>
+    </div>
+  );
+}
 
 /** Details, variants, validation and actions of the selected item (D10). */
 export function ItemProperties({ scene, item }: { scene: Scene; item: Item }) {
@@ -280,6 +336,7 @@ export function ItemProperties({ scene, item }: { scene: Scene; item: Item }) {
       ) : (
         <p className="hint" data-testid="item-messages-ok">No layout problems.</p>
       )}
+      {hasElevation(item) && !item.locked && <ElevationControl scene={scene} item={item} />}
       <div className="item-actions">
         {!item.locked && (
           <>

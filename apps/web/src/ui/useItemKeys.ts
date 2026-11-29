@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { flashNotice } from '../catalog/catalogStore';
 import { itemName } from '../catalog/format';
-import { commandForKey, itemCoalesceKey, itemKeyAction } from '../catalog/place';
+import { commandForKey, itemCoalesceKey, itemKeyAction, itemKeyActionFor } from '../catalog/place';
+import { applyElevation, hasElevation } from '../catalog/elevation';
 import { keyVerdict } from '../catalog/key-check';
 import { isDragging } from '../catalog/placement';
 import { committedScene, useSceneStore } from '../state/sceneStore';
@@ -31,22 +32,29 @@ export function itemKeysApply(target: EventTarget | null): boolean {
 }
 
 /**
- * Keyboard editing of the selected item: R rotates 90°, Delete removes, arrows nudge 1 cm (Shift: 5 cm). Only while
+ * Keyboard editing of the selected item: R rotates 90°, Delete removes, arrows nudge 1 cm (Shift: 5 cm; Shift + Up / Down raise / lower a wall item 5 cm instead), PageUp / PageDown raise / lower an item with an elevation 5 cm (Shift: 1 cm, Alt: 25 cm). Only while
  * the canvas (or the page background) has the focus. A nudge or rotation runs the same full check as the drag ghost
  * and is refused with its message when the ghost would be red (the reducer alone enforces fewer rules).
  */
 export function useItemKeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const action = itemKeyAction(e);
-      if (!action || !itemKeysApply(e.target) || isDragging()) return;
+      if (!itemKeyAction(e) || !itemKeysApply(e.target) || isDragging()) return;
       const view = useViewStore.getState();
-      if (view.mode === 'walk' || view.selection?.kind !== 'item') return;
+      if (view.selection?.kind !== 'item') return;
       const store = useSceneStore.getState();
       const scene = committedScene(store);
       const item = scene?.items.find((i) => i.id === view.selection!.entityId);
       if (!scene || !item) return;
+      // Shift + ArrowUp / ArrowDown mean "raise / lower" on a wall item; in the walk view the arrows move the walker, so only PageUp / PageDown act there
+      const action = itemKeyActionFor(e, item, { walk: view.mode === 'walk' });
+      if (!action || (view.mode === 'walk' && action.kind !== 'elevate')) return;
+      if (action.kind === 'elevate' && !hasElevation(item)) return; // a floor item stands on the floor: leave the key to the page
       e.preventDefault();
+      if (action.kind === 'elevate') {
+        applyElevation(scene, item, item.elevation + action.delta);
+        return;
+      }
       if (item.locked) return flashNotice(`${itemName(item)} is locked: unlock it to change it.`);
       const verdict = keyVerdict(scene, item, action);
       if (verdict && !verdict.valid) return flashNotice(`Can't ${action.kind === 'rotate' ? 'rotate' : 'move'} ${itemName(item)}: ${verdict.message}`);

@@ -48,9 +48,9 @@ export const bookshelf: Generator<BookshelfParams> = {
 // ---------------------------------------------------------------------------------------------
 
 const tableParams = z.strictObject({
-  w: metres('Width of the table top.', 1.4, 0.4, 4),
-  d: metres('Depth of the table top.', 0.8, 0.4, 2),
-  h: metres('Overall height of the table (dining tables are about 0.75).', 0.75, 0.3, 1.2),
+  w: metres('Width of the table top.', 1.4, 0.25, 4),
+  d: metres('Depth of the table top.', 0.8, 0.25, 2.4),
+  h: metres('Overall height of the table (dining tables are about 0.75).', 0.75, 0.2, 1.2),
   legs: z
     .union([z.literal(1), z.literal(2), z.literal(4)])
     .default(4)
@@ -106,8 +106,8 @@ export const table: Generator<TableParams> = {
 const chairParams = z.strictObject({
   w: metres('Width of the chair.', 0.45, 0.3, 0.9),
   d: metres('Depth of the chair (front to back).', 0.5, 0.3, 0.9),
-  h: metres('Overall height of the chair including the backrest.', 0.85, 0.75, 1.3),
-  seat: metres('Height of the seat above the floor (must leave 0.2 m for the backrest).', 0.45, 0.3, 0.55),
+  h: metres('Overall height of the chair including the backrest.', 0.85, 0.4, 1.3),
+  seat: metres('Height of the seat above the floor (kept 0.1 m under h).', 0.45, 0.25, 0.75),
   finish: finish('wood'),
 });
 type ChairParams = z.infer<typeof chairParams>;
@@ -118,9 +118,10 @@ export const chair: Generator<ChairParams> = {
   category: 'chair',
   params: chairParams,
   describeParams: ({ w, d, h }) => ({ dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.6, back: 0.2 } }),
-  generate({ w, d, h, seat, finish: f }) {
+  generate({ w, d, h, seat: seatWanted, finish: f }) {
     const kit = new Kit();
     const mat = finishMaterial(f);
+    const seat = Math.min(seatWanted, h - 0.1);
     const t = 0.04;
     const seatT = 0.04;
     const m = 0.02;
@@ -133,8 +134,8 @@ export const chair: Generator<ChairParams> = {
       }
     }
     kit.box(ITEM_MATERIALS.fabric, -w / 2, seat - seatT, -d / 2, w / 2, seat, d / 2);
-    kit.box(mat, -w / 2 + m + t, h - 0.14, -d / 2, w / 2 - m - t, h - 0.02, -d / 2 + t);
-    kit.box(mat, -w / 2 + m + t, seat + 0.1, -d / 2, w / 2 - m - t, seat + 0.2, -d / 2 + t);
+    kit.box(mat, -w / 2 + m + t, Math.max(seat + 0.02, h - 0.14), -d / 2, w / 2 - m - t, h - 0.02, -d / 2 + t);
+    if (seat + 0.2 <= h - 0.02) kit.box(mat, -w / 2 + m + t, seat + 0.1, -d / 2, w / 2 - m - t, seat + 0.2, -d / 2 + t);
     return kit.build();
   },
 };
@@ -144,9 +145,9 @@ export const chair: Generator<ChairParams> = {
 // ---------------------------------------------------------------------------------------------
 
 const sofaParams = z.strictObject({
-  w: metres('Overall width of the sofa including both arms.', 2.1, 0.6, 4),
-  d: metres('Overall depth of the sofa (front to back).', 0.95, 0.6, 1.4),
-  h: metres('Overall height of the sofa up to the top of the backrest.', 0.85, 0.7, 1.1),
+  w: metres('Overall width of the sofa including both arms.', 2.1, 0.5, 4.5),
+  d: metres('Overall depth of the sofa (front to back).', 0.95, 0.5, 2.4),
+  h: metres('Overall height of the sofa up to the top of the backrest.', 0.85, 0.5, 1.2),
   seats: count('Number of seat cushions (1 = armchair).', 3, 1, 6),
   arms: z
     .enum(['track', 'rolled', 'none'])
@@ -214,8 +215,8 @@ export const sofa: Generator<SofaParams> = {
 // ---------------------------------------------------------------------------------------------
 
 const deskParams = z.strictObject({
-  w: metres('Width of the desk top.', 1.4, 0.6, 3),
-  d: metres('Depth of the desk top.', 0.7, 0.4, 1.2),
+  w: metres('Width of the desk top.', 1.4, 0.4, 3),
+  d: metres('Depth of the desk top.', 0.7, 0.3, 1.2),
   h: metres('Overall height of the desk (about 0.75).', 0.75, 0.6, 1.2),
   drawers: count('Number of drawers in the pedestal under the right end (0 = two panel legs, no pedestal).', 2, 0, 4),
   finish: finish('wood'),
@@ -254,9 +255,9 @@ export const desk: Generator<DeskParams> = {
 // ---------------------------------------------------------------------------------------------
 
 const bedParams = z.strictObject({
-  w: metres('Width of the bed frame (a 160 cm double bed is 1.6 wide).', 1.6, 0.7, 2.4),
-  l: metres('Length of the bed frame, head to foot (the item depth).', 2, 1.6, 2.4),
-  h: metres('Overall height: the headboard top, or the pillow top when there is no headboard.', 0.9, 0.6, 1.6),
+  w: metres('Width of the bed frame (a 160 cm double bed is 1.6 wide).', 1.6, 0.6, 2.4),
+  l: metres('Length of the bed frame, head to foot (the item depth).', 2, 1.1, 2.4),
+  h: metres('Overall height: the headboard top, or the pillow top when there is no headboard.', 0.9, 0.45, 1.6),
   headboard: z.boolean().default(true).describe('Add a headboard at the back (-z); its top is the overall height h. Defaults to true.'),
   headboardStyle: z
     .enum(['panel', 'slatted', 'upholstered'])
@@ -281,7 +282,7 @@ export const bed: Generator<BedParams> = {
     const kit = new Kit();
     const leg = 0.12;
     const frameTop = 0.26;
-    const mt = headboard ? Math.min(0.55, h - 0.2) : h - 0.1;
+    const mt = Math.max(frameTop + 0.03, headboard ? Math.min(0.55, h - 0.2) : h - 0.1);
     const hbT = headboardStyle === 'upholstered' ? 0.1 : headboardStyle === 'slatted' ? 0.04 : 0.06;
     const linenMat = linen ? fabricMaterial('weave', linen) : ITEM_MATERIALS.bedding;
     for (const sx of [-1, 1]) {

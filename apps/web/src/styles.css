@@ -1585,3 +1585,18 @@ legend {
 li[data-code]:hover {
   background: #fdf3f3;
 }
+.elevation-control {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+}
+.elevation-row {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+.elevation-row input {
+  width: 5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

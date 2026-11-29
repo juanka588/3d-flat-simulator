@@ -169,7 +169,7 @@ export function PropertiesPanel({ scene, selection, sheet = false, hidden = fals
     if (!info || !selection) {
       return (
         <aside aria-label="Properties" className="panel properties" data-testid="properties">
-          <p className="hint">Click a wall, floor, door, window or item to inspect it.</p>
+          <p className="hint">Click a wall, floor, door, window or item to inspect it. Selected item: arrows move it, R turns it; Shift+↑/↓ or PageUp/PageDown raise or lower a wall item (PageUp/PageDown: 5 cm, Shift 1, Alt 25).</p>
         </aside>
       );
     }

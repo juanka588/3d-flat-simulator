@@ -180,7 +180,7 @@ function builtinCloset(kit: Kit, s: { w: number; d: number; h: number; doors: nu
 // ---------------------------------------------------------------------------------------------
 
 const kitchenBaseParams = z.strictObject({
-  w: metres('Width of the module (down to 1 cm for a slim end panel with doors 0 and drawers 0); modules placed edge to edge give a continuous worktop.', 0.6, 0.01, 2.4),
+  w: metres('Width of the module (down to 1 cm for a slim end panel with doors 0 and drawers 0); modules placed edge to edge give a continuous worktop.', 0.6, 0.01, 3.6),
   d: metres('Depth of the module (front to back); standard worktop depth is 0.6.', 0.6, 0.3, 0.9),
   h: metres('Overall height including the worktop; standard is 0.9.', 0.9, 0.5, 1.2),
   doors: count('Number of doors side by side below the drawers (0 for none).', 1, 0, 4),
@@ -383,8 +383,8 @@ export const island: Generator<IslandParams> = {
 };
 
 const kitchenWallParams = z.strictObject({
-  w: metres('Width of the wall unit.', 0.6, 0.2, 2.4),
-  d: metres('Depth of the wall unit (front to back); standard is 0.35.', 0.35, 0.2, 0.6),
+  w: metres('Width of the wall unit.', 0.6, 0.1, 2.4),
+  d: metres('Depth of the wall unit (front to back); standard is 0.35.', 0.35, 0.1, 0.6),
   h: metres('Height of the unit body; standard is 0.7. Hang it with the item elevation.', 0.7, 0.3, 1.2),
   doors: count('Number of doors side by side.', 1, 1, 4),
   glassStrip: z.boolean().default(false).describe('Lay a horizontal smoked-glass strip across the doors (the flat\'s wall units). Defaults to false.'),
@@ -432,9 +432,9 @@ export const kitchenWall: Generator<KitchenWallParams> = {
 // ---------------------------------------------------------------------------------------------
 
 const sideboardParams = z.strictObject({
-  w: metres('Width of the sideboard.', 1.6, 0.6, 3),
-  d: metres('Depth of the sideboard (front to back).', 0.45, 0.25, 0.8),
-  h: metres('Overall height of the sideboard.', 0.75, 0.4, 1.2),
+  w: metres('Width of the sideboard.', 1.6, 0.3, 3),
+  d: metres('Depth of the sideboard (front to back).', 0.45, 0.2, 0.8),
+  h: metres('Overall height of the sideboard.', 0.75, 0.3, 1.6),
   doors: count('Number of doors side by side below the drawers.', 2, 0, 6),
   drawers: count('Number of drawers at the top (0 for none).', 0, 0, 4),
   finish: finish('wood'),
@@ -456,12 +456,16 @@ export const sideboard: Generator<SideboardParams> = {
 };
 
 const tvUnitParams = z.strictObject({
-  w: metres('Width of the TV unit.', 1.5, 0.6, 3),
+  w: metres('Width of the TV unit.', 1.5, 0.6, 4),
   d: metres('Depth of the TV unit (front to back).', 0.4, 0.25, 0.7),
-  h: metres('Overall height of the TV unit (low, usually 0.4-0.6).', 0.5, 0.25, 1),
+  h: metres('Overall height of the TV unit (low, usually 0.4-0.6).', 0.5, 0.25, 2.4),
   doors: count('Number of doors side by side below the drawers.', 2, 0, 6),
   drawers: count('Number of drawers at the top (0 for none).', 0, 0, 4),
   finish: finish('dark'),
+  side: z
+    .enum(['none', 'both', 'left', 'right'])
+    .default('none')
+    .describe('Tall side cabinets (h high; the middle is a low bench). Defaults to "none".'),
 });
 type TvUnitParams = z.infer<typeof tvUnitParams>;
 
@@ -471,10 +475,31 @@ export const tvUnit: Generator<TvUnitParams> = {
   category: 'tv_unit',
   params: tvUnitParams,
   describeParams: ({ w, d, h }) => ({ dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.5, back: 0 } }),
-  generate({ w, d, h, doors, drawers, finish: f }) {
+  generate({ w, d, h, doors, drawers, finish: f, side }) {
     const kit = new Kit();
     const mat = finishMaterial(f);
-    cabinet(kit, { w, d, h, base: 'legs', baseH: Math.min(0.1, h * 0.25), baseMat: ITEM_MATERIALS.metal, bodyMat: mat, frontMat: mat, doors, drawers });
+    if (side === 'none') {
+      cabinet(kit, { w, d, h, base: 'legs', baseH: Math.min(0.1, h * 0.25), baseMat: ITEM_MATERIALS.metal, bodyMat: mat, frontMat: mat, doors, drawers });
+      return kit.build();
+    }
+    // Combination: a plinth along the whole width, tall doored cabinets at the chosen end(s), a low unit between them and an open back above it.
+    const sw = Math.min(0.5, w / 5); // tall cabinets 50 cm wide at most, a fifth of the width on a small unit
+    const lowTop = Math.min(0.5, h * 0.4); // the low unit between them: the usual 50 cm bench
+    const ph = Math.min(0.06, lowTop * 0.25);
+    const zFace = d / 2 - HANDLE;
+    const zBody = zFace - FRONT;
+    const xl = side === 'left' || side === 'both' ? -w / 2 + sw : -w / 2;
+    const xr = side === 'right' || side === 'both' ? w / 2 - sw : w / 2;
+    kit.box(ITEM_MATERIALS.dark, -w / 2 + 0.02, 0, -d / 2 + 0.02, w / 2 - 0.02, ph, zBody - 0.03);
+    const tower = (x0: number, x1: number) => {
+      kit.box(mat, x0, ph, -d / 2, x1, h, zBody);
+      addFronts(kit, { x0, x1, y0: ph, y1: h, zFace, doors: sw >= 0.55 ? 2 : 1, drawers: 0, frontMaterial: mat });
+    };
+    if (xl > -w / 2) tower(-w / 2, xl);
+    if (xr < w / 2) tower(xr, w / 2);
+    kit.box(mat, xl, ph, -d / 2, xr, lowTop, zBody);
+    addFronts(kit, { x0: xl, x1: xr, y0: ph, y1: lowTop, zFace, doors, drawers, frontMaterial: mat });
+    kit.box(mat, xl, lowTop, -d / 2, xr, h, -d / 2 + PANEL); // the back panel the TV hangs on
     return kit.build();
   },
 };

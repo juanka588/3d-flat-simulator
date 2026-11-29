@@ -6,7 +6,7 @@ import { Kit, boxAnchors, colourParam, metres } from './kit';
 /** More stand-ins for products without a 3D model (CG8): small wall fittings (towel rail, hook, accessory) and a storage basket. */
 
 const wallFittingParams = z.strictObject({
-  w: metres('Width of the fitting.', 0.5, 0.02, 1.5),
+  w: metres('Width of the fitting.', 0.5, 0.02, 3),
   d: metres('How far it stands out of the wall (a worktop slab or a bracket arm: up to 0.6).', 0.1, 0.01, 0.6),
   h: metres('Height of the fitting (a "worktop": the thickness of the slab, 3 cm; a "bracket": the wall plate).', 0.8, 0.02, 2),
   kind: z

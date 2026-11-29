@@ -54,6 +54,53 @@ function islandFor(name: string, w: number, d: number, h: number, colour = ''): 
   return params;
 }
 
+type Range = readonly [number, number];
+/**
+ * Size limits (m) of the generators a product can fall back on, as their params schemas declare them (a test compares
+ * the two). A product outside the limits of its first-choice generator moves on to the next one that holds it, so a
+ * stand-in exists for any plausible size instead of a grey placeholder box.
+ */
+export const GENERATOR_LIMITS: Readonly<Record<string, { w: Range; d: Range; h: Range }>> = {
+  bed: { w: [0.6, 2.4], d: [1.1, 2.4], h: [0.45, 1.6] },
+  wardrobe: { w: [0.4, 5], d: [0.3, 1], h: [1, 3] },
+  nightstand: { w: [0.25, 0.8], d: [0.25, 0.6], h: [0.3, 0.8] },
+  sideboard: { w: [0.3, 3], d: [0.2, 0.8], h: [0.3, 1.6] },
+  bookshelf: { w: [0.3, 3], d: [0.15, 0.6], h: [0.5, 2.8] },
+  tvUnit: { w: [0.6, 4], d: [0.25, 0.7], h: [0.25, 2.4] },
+  table: { w: [0.25, 4], d: [0.25, 2.4], h: [0.2, 1.2] },
+  kitchenBase: { w: [0.01, 3.6], d: [0.3, 0.9], h: [0.5, 1.2] },
+  kitchenWall: { w: [0.1, 2.4], d: [0.1, 0.6], h: [0.3, 1.2] },
+  island: { w: [0.6, 3.5], d: [0.5, 1.6], h: [0.5, 1.2] },
+  washbasin: { w: [0.3, 1.8], d: [0.3, 0.8], h: [0.6, 1.2] },
+  handBasin: { w: [0.25, 0.6], d: [0.18, 0.4], h: [0.15, 0.35] },
+  wallFitting: { w: [0.02, 3], d: [0.01, 0.6], h: [0.02, 2] },
+  basket: { w: [0.05, 1.5], d: [0.05, 1.5], h: [0.04, 1] },
+};
+const within = (v: number, r: Range) => v >= r[0] && v <= r[1];
+const fits = (generator: string, { w, d, h }: Dims): boolean => {
+  const l = GENERATOR_LIMITS[generator];
+  return l === undefined || (within(w, l.w) && within(d, l.d) && within(h, l.h));
+};
+type Choice = { generator: string; params: Params };
+/** The first candidate whose generator holds the size; none does: the first one (it then fails the generator's own check). */
+function firstFitting(dims: Dims, ...candidates: Choice[]): Choice {
+  return candidates.find((c) => fits(c.generator, dims)) ?? candidates[0]!;
+}
+
+/** A cupboard / sideboard with doors (or drawers when it is a chest), sized to `dims`. */
+const cupboard = ({ w, d, h }: Dims): Choice => ({ generator: 'sideboard', params: { w, d, h, doors: clampInt(w / 0.6, 0, 6), drawers: 0 } });
+/** A tall hinged-door cabinet. */
+const tallCupboard = ({ w, d, h }: Dims): Choice => ({ generator: 'wardrobe', params: { w, d, h, doors: clampInt(w / 0.5, 1, 8), doorType: 'hinged' } });
+/** Open shelving. */
+const shelving = ({ w, d, h }: Dims): Choice => ({ generator: 'bookshelf', params: { w, d, h, shelves: clampInt(h / 0.38 - 1, 0, 12) } });
+/** The TV unit generator at `dims`: the low bench, or (taller than 1 m and wide enough) the combination with tall cabinets at both ends. */
+function tvUnitFor({ w, d, h }: Dims): Choice {
+  const doors = clampInt(w / 0.6, 0, 6);
+  if (h <= 1) return { generator: 'tvUnit', params: { w, d, h, doors, drawers: 0 } };
+  if (w >= 1.2) return { generator: 'tvUnit', params: { w, d, h, doors: clampInt((w - 0.8) / 0.5, 1, 6), drawers: 0, side: 'both' } };
+  return { generator: 'tvUnit', params: { w, d, h, doors, drawers: 0 } };
+}
+
 /**
  * The generator and params that best stand for a product of `category` at exact `dims` (D6), or `undefined`
  * for categories without a sensible parametric shape (appliance, decor, other). `name` and `colour` (the chosen variant) give the colour. The params are NOT
@@ -67,25 +114,28 @@ export function defaultParametricFor(category: ProductCategory, dims: Dims, name
   const words = name !== undefined ? foldName(name) : '';
   switch (category) {
     case 'bed':
-      return { generator: 'bed', params: { w, l: d, h, headboard: true } };
+      return { generator: 'bed', params: { w, l: d, h, headboard: h >= 0.6 } };
     case 'wardrobe':
-      return { generator: 'wardrobe', params: { w, d, h, doors: clampInt(w / 0.5, 1, 8), doorType: w < 1 ? 'hinged' : 'sliding' } };
+      return firstFitting(dims, { generator: 'wardrobe', params: { w, d, h, doors: clampInt(w / 0.5, 1, 8), doorType: w < 1 ? 'hinged' : 'sliding' } }, cupboard(dims), shelving(dims));
     case 'bedside':
-      return { generator: 'nightstand', params: { w, d, h, drawers: h >= 0.45 ? 2 : 1 } };
+      return firstFitting(dims, { generator: 'nightstand', params: { w, d, h, drawers: h >= 0.45 ? 2 : 1 } }, { generator: 'sideboard', params: { w, d, h, doors: 0, drawers: clampInt(h / 0.25, 1, 4) } });
     case 'drawers':
-      return { generator: 'sideboard', params: { w, d, h, doors: 0, drawers: clampInt(h / 0.25, 1, 4) } };
+      return firstFitting(dims, { generator: 'sideboard', params: { w, d, h, doors: 0, drawers: clampInt(h / 0.25, 1, 4) } }, shelving(dims), tallCupboard(dims));
     case 'shelf':
-      return { generator: 'bookshelf', params: { w, d, h, shelves: clampInt(h / 0.38 - 1, 0, 12) } };
+      // A wall shelf (a thin board) is a slab; anything else a bookshelf, or a cupboard when it is deeper or lower than a bookshelf goes.
+      return firstFitting(dims, { generator: 'bookshelf', params: { w, d, h, shelves: clampInt(h / 0.38 - 1, 0, 12) } }, { generator: 'wallFitting', params: { w, d, h, kind: 'worktop', ...tint } }, cupboard(dims), tallCupboard(dims));
     case 'sideboard':
-      return { generator: 'sideboard', params: { w, d, h, doors: clampInt(w / 0.6, 0, 6), drawers: 0 } };
+      return firstFitting(dims, cupboard(dims), tallCupboard(dims), shelving(dims));
     case 'tv_unit':
-      return { generator: 'tvUnit', params: { w, d, h, doors: clampInt(w / 0.6, 0, 6), drawers: 0 } };
+      // Low units are the TV bench; a tall unit (a BESTA-style combination 240x42x129) is the bench with tall side cabinets, narrow ones a plain tall cabinet.
+      return firstFitting(dims, tvUnitFor(dims), cupboard(dims), shelving(dims), tallCupboard(dims));
     case 'table':
       return { generator: 'table', params: { w, d, h, legs: 4 } };
     case 'desk':
       return { generator: 'desk', params: { w, d, h, drawers: w >= 1.2 ? 2 : 0 } };
     case 'chair':
-      return { generator: 'chair', params: { w, d, h, seat: Math.max(0.3, Math.min(0.55, h * 0.53)) } };
+      // A bar stool or high chair sits higher than a dining chair (seat about two thirds of the height).
+      return { generator: 'chair', params: { w, d, h, seat: h >= 0.95 ? Math.max(0.55, Math.min(0.75, h * 0.66)) : Math.max(0.25, Math.min(0.55, h * 0.53)) } };
     case 'armchair':
       return { generator: 'sofa', params: { w, d, h, seats: 1 } };
     case 'sofa':
@@ -109,26 +159,28 @@ export function defaultParametricFor(category: ProductCategory, dims: Dims, name
     case 'lamp':
       return { generator: 'lamp', params: { w, d, h, kind: lampKind(words, h), tint: true, ...tint } };
     case 'wall_cabinet':
-      return { generator: 'kitchenWall', params: { w, d, h, doors: clampInt(w / 0.45, 1, 4) } };
+      return firstFitting(dims, { generator: 'kitchenWall', params: { w, d, h, doors: clampInt(w / 0.45, 1, 4) } }, cupboard(dims), shelving(dims));
     case 'kitchen':
       // A free-standing island (by its name): base cabinets, a full worktop and a stool overhang instead of a single run unit.
       if (name !== undefined && ISLAND_NAME.test(foldName(name)) && Math.min(w, d) >= 0.5) {
         return { generator: 'island', params: islandFor(words, w, d, h, colour) };
       }
-      return { generator: 'kitchenBase', params: { w, d, h, doors: clampInt(w / 0.45, 0, 4), drawers: 0, worktop: true } };
+      // A tall unit (a larder, an oven column) is a hinged-door cabinet, not a base unit.
+      return firstFitting(dims, { generator: 'kitchenBase', params: { w, d, h, doors: clampInt(w / 0.45, 0, 4), drawers: 0, worktop: true } }, tallCupboard(dims), cupboard(dims), shelving(dims));
     case 'vanity':
-      return { generator: 'sideboard', params: { w, d, h, doors: 0, drawers: clampInt(h / 0.25, 1, 4) } };
+      return firstFitting(dims, { generator: 'sideboard', params: { w, d, h, doors: 0, drawers: clampInt(h / 0.25, 1, 4) } }, { generator: 'kitchenBase', params: { w, d, h, doors: clampInt(w / 0.45, 0, 4), drawers: 0, worktop: true } }, tallCupboard(dims));
     case 'kitchen_island':
-      return { generator: 'island', params: islandFor(words, w, d, h, colour) };
+      // A cart or a narrow trolley is smaller than the island generator goes: a base unit with a worktop.
+      return firstFitting(dims, { generator: 'island', params: islandFor(words, w, d, h, colour) }, { generator: 'kitchenBase', params: { w, d, h, doors: clampInt(w / 0.45, 0, 4), drawers: 0, worktop: true } }, cupboard(dims));
     case 'tall_cabinet':
     case 'appliance_housing':
-      return { generator: 'wardrobe', params: { w, d, h, doors: clampInt(w / 0.5, 1, 8), doorType: 'hinged' } };
+      return firstFitting(dims, tallCupboard(dims), shelving(dims), cupboard(dims));
     case 'washbasin':
       // The washbasin generator only covers bathroom sizes; anything else (a tall column, a wall basin) is a plain cabinet.
       if (w >= 0.3 && w <= 1.8 && d >= 0.3 && d <= 0.8 && h >= 0.6 && h <= 1) {
         return { generator: 'washbasin', params: { kind: SINK_NAME.test(words) ? 'sink' : PEDESTAL_NAME.test(words) ? 'pedestal' : 'vanity', w, d, h, ...tint } };
       }
-      return { generator: 'sideboard', params: { w, d, h, doors: clampInt(w / 0.6, 0, 4), drawers: 0 } };
+      return firstFitting(dims, { generator: 'handBasin', params: { w, d, h } }, cupboard(dims), tallCupboard(dims), shelving(dims));
     case 'towel_rail':
       return { generator: 'wallFitting', params: { w, d, h, kind: 'rail', ...tint } };
     case 'radiator':
@@ -140,7 +192,7 @@ export function defaultParametricFor(category: ProductCategory, dims: Dims, name
     case 'shower_curtain':
       return { generator: 'curtains', params: { w, d, h, sheer: false, panels: 1, tint: true, ...tint } };
     case 'storage':
-      return { generator: 'basket', params: { w, d, h, ...tint } };
+      return firstFitting(dims, { generator: 'basket', params: { w, d, h, ...tint } }, shelving(dims), cupboard(dims), tallCupboard(dims));
     case 'appliance':
     case 'decor':
     case 'other':

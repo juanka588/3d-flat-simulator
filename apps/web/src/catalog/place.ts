@@ -115,11 +115,19 @@ export function labelPlace(source: PlaceSource): string {
 
 export const nudged = (position: Vec2, dx: number, dy: number): Vec2 => [Math.round((position[0] + dx) * 1e4) / 1e4, Math.round((position[1] + dy) * 1e4) / 1e4];
 
-export type ItemKeyAction = { kind: 'rotate'; deltaDeg: number } | { kind: 'remove' } | { kind: 'nudge'; dx: number; dy: number };
+/** The elevation after raising (or lowering) by `delta` metres, clamped to 0 .. `maxElevation` (0.1 mm precision). */
+export const elevatedBy = (elevation: number, delta: number, maxElevation = Infinity): number => Math.round(Math.max(0, Math.min(Math.max(0, maxElevation), elevation + delta)) * 1e4) / 1e4;
 
-/** Maps a key press to an action on the selected item: R rotates 90, Del removes, arrows nudge 1 cm (Shift: 5 cm). */
+export type ItemKeyAction = { kind: 'rotate'; deltaDeg: number } | { kind: 'remove' } | { kind: 'nudge'; dx: number; dy: number } | { kind: 'elevate'; delta: number };
+
+/** Maps a key press to an action on the selected item: R rotates 90, Del removes, arrows nudge 1 cm (Shift: 5 cm), PageUp / PageDown raise / lower 5 cm (Shift: 1 cm, Alt: 25 cm). */
 export function itemKeyAction(e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): ItemKeyAction | null {
-  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (e.ctrlKey || e.metaKey) return null;
+  if (e.key === 'PageUp' || e.key === 'PageDown') {
+    const step = e.altKey ? 0.25 : e.shiftKey ? 0.01 : 0.05;
+    return { kind: 'elevate', delta: e.key === 'PageUp' ? step : -step };
+  }
+  if (e.altKey) return null;
   const step = e.shiftKey ? 0.05 : 0.01;
   switch (e.key) {
     case 'r':
@@ -141,8 +149,20 @@ export function itemKeyAction(e: { key: string; shiftKey: boolean; ctrlKey: bool
   }
 }
 
+/**
+ * The key action for `item`: as `itemKeyAction`, except that on a wall-mounted item Shift + ArrowUp / ArrowDown raise / lower
+ * it 5 cm (a vertical nudge on a wall means height) where the same keys nudge a floor or ceiling item in the plan by 5 cm.
+ */
+export function itemKeyActionFor(e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }, item: Pick<Item, 'mount'>, opts: { walk?: boolean } = {}): ItemKeyAction | null {
+  const action = itemKeyAction(e);
+  if (action?.kind === 'nudge' && e.shiftKey && !opts.walk && item.mount === 'wall' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    return { kind: 'elevate', delta: e.key === 'ArrowUp' ? 0.05 : -0.05 };
+  }
+  return action;
+}
+
 /** The command a key action means for `item`, or null (nothing to do). */
-export function commandForKey(item: Pick<Item, 'id' | 'position' | 'rotation'>, action: ItemKeyAction): { cmd: Command; coalesce: boolean } | null {
+export function commandForKey(item: Pick<Item, 'id' | 'position' | 'rotation'> & Partial<Pick<Item, 'elevation'>>, action: ItemKeyAction, maxElevation = Infinity): { cmd: Command; coalesce: boolean } | null {
   switch (action.kind) {
     case 'remove':
       return { cmd: { type: 'item.remove', id: item.id }, coalesce: false };
@@ -150,5 +170,10 @@ export function commandForKey(item: Pick<Item, 'id' | 'position' | 'rotation'>, 
       return { cmd: { type: 'item.rotate', id: item.id, rotation: (((item.rotation + action.deltaDeg) % 360) + 360) % 360 }, coalesce: false };
     case 'nudge':
       return { cmd: { type: 'item.move', id: item.id, position: nudged(item.position, action.dx, action.dy) }, coalesce: true };
+    case 'elevate': {
+      const current = item.elevation ?? 0;
+      const elevation = elevatedBy(current, action.delta, maxElevation);
+      return elevation === current ? null : { cmd: { type: 'item.move', id: item.id, position: item.position, elevation }, coalesce: true };
+    }
   }
 }

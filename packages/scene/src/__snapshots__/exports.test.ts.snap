@@ -65,6 +65,7 @@ exports[`@flat/scene export snapshot > exposes the same runtime names 1`] = `
   "FloorZone",
   "GENERATORS",
   "GENERATOR_DIMS_TOLERANCE",
+  "GENERATOR_LIMITS",
   "GRID_DROP_M",
   "GRID_MAX_FIXTURES",
   "GRID_MAX_SIDE",
