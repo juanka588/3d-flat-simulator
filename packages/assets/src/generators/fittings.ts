@@ -7,12 +7,20 @@ import { Kit, boxAnchors, colourParam, metres } from './kit';
 
 const wallFittingParams = z.strictObject({
   w: metres('Width of the fitting.', 0.5, 0.02, 1.5),
-  d: metres('How far it stands out of the wall.', 0.1, 0.01, 0.4),
-  h: metres('Height of the fitting.', 0.8, 0.02, 2),
-  kind: z.enum(['rail', 'hook', 'accessory']).default('rail').describe('"rail" (a ladder towel rail), "hook" (a plate with a peg) or "accessory" (a small holder or shelf). Defaults to "rail".'),
-  colour: colourParam('the fitting (steel when omitted)'),
+  d: metres('How far it stands out of the wall (a worktop slab or a bracket arm: up to 0.6).', 0.1, 0.01, 0.6),
+  h: metres('Height of the fitting (a "worktop": the thickness of the slab, 3 cm; a "bracket": the wall plate).', 0.8, 0.02, 2),
+  kind: z
+    .enum(['rail', 'hook', 'accessory', 'worktop', 'bracket'])
+    .default('rail')
+    .describe(
+      '"rail" (a ladder towel rail), "hook" (a plate with a peg), "accessory" (a small holder or shelf), "worktop" (a white slab, h thick: a laundry or bathroom counter) or "bracket" (a white L bracket: w the plate width, h the plate on the wall, d the arm under the shelf; hang it with its top at the underside of the slab). Defaults to "rail".',
+    ),
+  colour: colourParam('the fitting (steel when omitted; a "worktop" and a "bracket" are white when omitted)'),
 });
 type WallFittingParams = z.infer<typeof wallFittingParams>;
+
+/** Thickness of the plate and of the arm of a `bracket` fitting, in metres. */
+const BRACKET_T = 0.005;
 
 export const wallFitting: Generator<WallFittingParams> = {
   id: 'wallFitting',
@@ -22,8 +30,15 @@ export const wallFitting: Generator<WallFittingParams> = {
   describeParams: ({ w, d, h }) => ({ dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.3, back: 0 } }),
   generate({ w, d, h, kind, colour }) {
     const kit = new Kit();
-    const m = colour ? ceramicMaterial(colour) : ITEM_MATERIALS.metal;
-    if (kind === 'hook') {
+    const m = colour ? ceramicMaterial(colour) : kind === 'worktop' || kind === 'bracket' ? ITEM_MATERIALS.white : ITEM_MATERIALS.metal;
+    if (kind === 'worktop') {
+      kit.box(m, -w / 2, 0, -d / 2, w / 2, h, d / 2);
+    } else if (kind === 'bracket') {
+      // an L: the plate screwed to the wall (back, -z) and the arm that runs under the shelf along the top
+      const t = Math.min(BRACKET_T, d / 2, h / 2);
+      kit.box(m, -w / 2, 0, -d / 2, w / 2, h, -d / 2 + t, 0);
+      kit.box(m, -w / 2, h - t, -d / 2, w / 2, h, d / 2, 0);
+    } else if (kind === 'hook') {
       kit.box(m, -w / 2, 0, -d / 2, w / 2, h, -d / 2 + Math.min(0.01, d / 2));
       const peg = Math.min(0.012, w / 2, h / 2);
       kit.box(m, -peg / 2, h / 2 - peg / 2, -d / 2, peg / 2, h / 2 + peg / 2, d / 2);

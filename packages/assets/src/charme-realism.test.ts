@@ -97,7 +97,7 @@ describe('wardrobes and washing machine', () => {
   it('the sliding wardrobe doors are grey', () => {
     for (const id of ['placard-ch1', 'placard-ch2']) expect((item(id).mesh as unknown as { params: { finish: string } }).params.finish, id).toBe('grey');
   });
-  it('the washing machine is a 60 x 60 x 85 front loader', () => {
-    expect(item('sdb-washing-machine-ll')).toMatchObject({ dims: { w: 0.6, d: 0.6, h: 0.85 }, mesh: { generator: 'washingMachine' } });
+  it('the washing machine is a 60 wide, 50 deep, 82 high front loader (it goes under the 0.85 worktop, beside the standpipe)', () => {
+    expect(item('sdb-washing-machine-ll')).toMatchObject({ dims: { w: 0.6, d: 0.5, h: 0.82 }, mesh: { generator: 'washingMachine' } });
   });
 });

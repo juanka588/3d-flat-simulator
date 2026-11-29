@@ -191,7 +191,8 @@ test.describe('lamp shadows have no acne (no stripes on walls in walk view)', ()
   test('bathroom spot (100 degrees): the wall under the cone is smooth', async ({ page }) => {
     await setLighting(page, { sunEnabled: false, lamps: onlyLamps(['l-sdb']) });
     await walk(page, 5.4, 6.8, 180);
-    const scan = await columnLuma(page, 0.5, 0.72, 0.97);
+    // The scanline stops above the white worktop (its top edge, at 0.85 m, is geometry, not acne) and left of the mirror panel.
+    const scan = await columnLuma(page, 0.45, 0.68, 0.88);
     expect(Math.min(...scan), 'the wall is lit').toBeGreaterThan(100);
     expect(maxSecondDifference(scan)).toBeLessThan(MAX_STEP);
   });

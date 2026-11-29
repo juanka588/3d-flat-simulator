@@ -51,6 +51,11 @@ const FIXTURE_ITEMS: Record<string, { generator: string; room: string }> = {
   'kitchen-end-panel': { generator: 'kitchenBase', room: 'sejour' },
   'kitchen-wall-niche': { generator: 'kitchenWall', room: 'sejour' },
   'sdb-vanity-mirror': { generator: 'mirror', room: 'sdb' },
+  'sdb-wm-worktop': { generator: 'wallFitting', room: 'sdb' },
+  'sdb-wm-bracket-west': { generator: 'wallFitting', room: 'sdb' },
+  'sdb-wm-bracket-east': { generator: 'wallFitting', room: 'sdb' },
+  'sdb-pipe-drain': { generator: 'pipeRun', room: 'sdb' },
+  'sdb-pipe-supply': { generator: 'pipeRun', room: 'sdb' },
   'sdb-tiles-back': { generator: 'wallTiles', room: 'sdb' },
   'sdb-tiles-end-north': { generator: 'wallTiles', room: 'sdb' },
   'sdb-tiles-end-south': { generator: 'wallTiles', room: 'sdb' },
@@ -349,14 +354,59 @@ describe('bathroom and WC, transcribed from the plan', () => {
   it('has the washbasin vanity beside the tub against the south wall facing north, and the LL washing-machine slot at the east wall', () => {
     const v = rect('sdb-vanity-basin');
     near(v.minX - rect('sdb-bathtub').maxX, 0.026); // 2.6 cm between the tub's open side and the vanity (surveyed)
-    near(v.maxY, 8.28);
+    near(v.maxY, 8.19); // 9 cm off the south wall: the drain and supply pipes run behind it
     expect(frontOf(item('sdb-vanity-basin').rotation)[1]).toBeCloseTo(-1, 9);
     const ll = rect('sdb-washing-machine-ll');
     near(wall('w-sdb-east').start[0] - wall('w-sdb-east').thickness / 2 - ll.maxX, 0.058); // surveyed: 5.8 cm off the east wall's inner face (6.618)
     near(8.28 - ll.maxY, 0); // and flush with the south wall
-    near(ll.maxX - ll.minX, 0.6);
+    near(ll.maxX - ll.minX, 0.5); // 0.5 deep: its front edge is the east side of the standpipe (x 6.06), 0.6 wide between the column and the south wall
+    near(ll.maxY - ll.minY, 0.6);
     // the slot is reserved: it is a locked placeholder so the designer cannot put furniture there
     expect(item('sdb-washing-machine-ll').locked).toBe(true);
+  });
+
+  it('the vanity stands on legs with its top at 0.82, the oak-effect mirror panel is flush with its east edge, the white worktop runs on from there to the east wall on two brackets', () => {
+    const v = rect('sdb-vanity-basin');
+    const m = rect('sdb-vanity-mirror');
+    const wt = rect('sdb-wm-worktop');
+    expect(item('sdb-vanity-basin').mesh).toMatchObject({ params: { kind: 'vanity', basin: 'integrated', shape: 'rect', finish: 'light-oak', legs: true } });
+    near(item('sdb-vanity-basin').dims!.h - 0.1, 0.82); // the top surface: the overall height counts the mixer, 10 cm above it
+    near(8.28 - v.minY - 0.46, 0.09); // it stands 9 cm off the wall: the plumbing runs behind it
+    near(m.maxX, v.maxX); // photos 0091 / 0146: the panel starts where the vanity ends
+    near(m.maxY, 8.28);
+    near(item('sdb-vanity-mirror').elevation, 0.82); // down to the vanity top
+    expect(item('sdb-vanity-mirror').elevation + item('sdb-vanity-mirror').dims!.h).toBeCloseTo(1.9, 6);
+    expect(item('sdb-vanity-mirror').mesh).toMatchObject({ params: { finish: 'light-oak', rail: 0.16 } });
+    // worktop: 0.56 deep against the south wall, from the vanity's east edge to the inner face of the east wall, top at 0.85, clear of the column (7.68)
+    near(wt.minX, v.maxX);
+    near(wt.maxX, wall('w-sdb-east').start[0] - wall('w-sdb-east').thickness / 2);
+    near(wt.maxY, 8.28);
+    near(wt.maxY - wt.minY, 0.56);
+    expect(wt.minY).toBeGreaterThan(wall('w-sdb-column').end[1]);
+    near(item('sdb-wm-worktop').elevation + item('sdb-wm-worktop').dims!.h, 0.85);
+    // two L brackets under it, 7 cm in from each end, their tops at the underside of the slab; the machine slot fits under the slab
+    for (const [id, x] of [['sdb-wm-bracket-west', wt.minX + 0.07], ['sdb-wm-bracket-east', wt.maxX - 0.07 + 0.02]] as const) {
+      const b = rect(id);
+      expect(Math.abs((b.minX + b.maxX) / 2 - x), id).toBeLessThan(0.025);
+      near(b.maxY, 8.28);
+      near(item(id).elevation + item(id).dims!.h, item('sdb-wm-worktop').elevation);
+    }
+    expect(item('sdb-washing-machine-ll').dims!.h).toBeLessThanOrEqual(item('sdb-wm-worktop').elevation + 0.01);
+  });
+
+  it('the beige PVC pipes hug the south wall behind the vanity: the drain from the machine standpipe to the basin trap, the supply in front of it with its valve at the bay', () => {
+    const drain = rect('sdb-pipe-drain');
+    const supply = rect('sdb-pipe-supply');
+    near(drain.maxY, 8.28); // against the wall face
+    near(supply.maxY, drain.minY); // the supply stands right in front of the drain
+    for (const id of ['sdb-pipe-drain', 'sdb-pipe-supply']) {
+      const it = item(id);
+      expect(it.mount, id).toBe('wall');
+      expect(it.elevation + it.dims!.h, id).toBeLessThanOrEqual(item('sdb-wm-bracket-west').elevation); // all under the worktop brackets
+      expect(rect(id).maxX, id).toBeLessThanOrEqual(rect('sdb-washing-machine-ll').minX + 1e-6); // and clear of the machine slot
+      expect(rect(id).minX, id).toBeGreaterThan(rect('sdb-vanity-basin').minX); // they run under the vanity
+    }
+    expect(drain.minX).toBeLessThan(rect('sdb-vanity-basin').maxX);
   });
 
   it('puts the toilet against the east wall of the WC with at least 0.55 m free in front of it (surveyed: 0.59 m)', () => {

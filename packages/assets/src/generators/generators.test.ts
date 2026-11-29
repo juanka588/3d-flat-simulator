@@ -8,6 +8,7 @@ import { GENERATORS, createGeneratorRegistry, type AnyGenerator } from '@flat/sc
 import { buildItems } from '../meshes/build-items';
 import { ITEM_MATERIALS, ITEM_MATERIAL_SPECS } from '../materials/item-materials';
 import { ALL_GENERATORS } from './index';
+import { parsePipePath } from './pipes';
 import { assertGeneratorsRegistered, registerGenerators } from '../register';
 
 const MAX_TRIANGLES = 3000;
@@ -62,6 +63,7 @@ function paramsArbitrary(g: AnyGenerator): fc.Arbitrary<Record<string, unknown>>
     if (Array.isArray(p.anyOf)) fields[key] = fc.constantFrom(...(p.anyOf as { const: unknown }[]).map((o) => o.const));
     else if (Array.isArray(p.enum)) fields[key] = fc.constantFrom(...p.enum);
     else if (p.type === 'boolean') fields[key] = fc.boolean();
+    else if (p.type === 'string') fields[key] = fc.constant(p.default); // free text (a pipe path): the default is the only valid value the schema alone can name
     else if (p.type === 'integer') fields[key] = fc.integer({ min: p.minimum as number, max: p.maximum as number });
     else fields[key] = fc.double({ min: p.minimum as number, max: p.maximum as number, noNaN: true, noDefaultInfinity: true });
   }
@@ -77,17 +79,17 @@ function hash(mesh: MeshData): string {
 describe('generator registry', () => {
   it('registers the furniture generators, the TV, the fixed bathroom / kitchen ware and the CG4 curtains and pendant and the CG8 stand-ins in the process-wide registry', () => {
     expect(GENERATORS.list().map((g) => g.id)).toEqual(
-      ['basket', 'bathScreen', 'bathtub', 'bed', 'bookshelf', 'catTree', 'catWall', 'chair', 'cooktop', 'curtains', 'cushion', 'desk', 'frame', 'fridge', 'handBasin', 'island', 'kitchenBase', 'kitchenWall', 'lamp', 'mirror', 'nightstand', 'ovenColumn', 'pendant', 'plant', 'radiator', 'rug', 'sideboard', 'slatPanel', 'sofa', 'table', 'throwBlanket', 'toilet', 'tv', 'tvUnit', 'vase', 'wallFitting', 'wallTiles', 'wardrobe', 'washbasin', 'washingMachine'],
+      ['basket', 'bathScreen', 'bathtub', 'bed', 'bookshelf', 'catTree', 'catWall', 'chair', 'cooktop', 'curtains', 'cushion', 'desk', 'frame', 'fridge', 'handBasin', 'island', 'kitchenBase', 'kitchenWall', 'lamp', 'mirror', 'nightstand', 'ovenColumn', 'pendant', 'pipeRun', 'plant', 'radiator', 'rug', 'sideboard', 'slatPanel', 'sofa', 'table', 'throwBlanket', 'toilet', 'tv', 'tvUnit', 'vase', 'wallFitting', 'wallTiles', 'wardrobe', 'washbasin', 'washingMachine'],
     );
-    expect(ALL_GENERATORS).toHaveLength(40);
+    expect(ALL_GENERATORS).toHaveLength(41);
   });
   it('registerGenerators is idempotent and fills any registry', () => {
     const r = createGeneratorRegistry();
     registerGenerators(r);
     registerGenerators(r);
-    expect(r.list()).toHaveLength(40);
+    expect(r.list()).toHaveLength(41);
     registerGenerators();
-    expect(GENERATORS.list()).toHaveLength(40);
+    expect(GENERATORS.list()).toHaveLength(41);
   });
   it('assertGeneratorsRegistered passes on the process-wide registry and names what is missing otherwise', () => {
     expect(() => assertGeneratorsRegistered()).not.toThrow();
@@ -193,6 +195,7 @@ describe('generator geometry snapshot (determinism across versions)', () => {
         "nightstand": "17cb49fdb6c2",
         "ovenColumn": "2412ee287c73",
         "pendant": "6b40fd1ba1b4",
+        "pipeRun": "5699ccaea7d9",
         "plant": "0c18a7add731",
         "radiator": "089f8ba653f6",
         "rug": "b42900d44133",
@@ -299,6 +302,98 @@ describe('generator specifics', () => {
     let maxY = 0;
     for (let i = top.start; i < top.start + top.count; i++) maxY = Math.max(maxY, sink.positions[sink.indices[i]! * 3 + 1]!);
     expect(maxY).toBeCloseTo(0.9, 6);
+  });
+
+  it('washbasin vanity on legs: the floor shows under the cabinet, and a rectangular integrated basin is sunk into the top', () => {
+    const wb = gen('washbasin');
+    const base = { kind: 'vanity', w: 0.65, d: 0.46, h: 0.92, basin: 'integrated', shape: 'rect', finish: 'light-oak' };
+    const plinth = expectSound(wb, base);
+    const legged = expectSound(wb, { ...base, legs: true });
+    expect(hash(legged)).not.toBe(hash(plinth));
+    const lowest = (m: MeshData, material: string) => {
+      const g = m.groups.find((x) => x.materialId === material)!;
+      let min = Infinity;
+      for (let i = g.start; i < g.start + g.count; i++) min = Math.min(min, m.positions[m.indices[i]! * 3 + 1]!);
+      return min;
+    };
+    // the cabinet (finish material) starts at 0.18 m on legs and at 0.10 m on a plinth
+    const oak = ITEM_MATERIALS.oakLight;
+    expect(lowest(legged, oak)).toBeCloseTo(0.18, 6);
+    expect(lowest(plinth, oak)).toBeCloseTo(0.1, 6);
+    // the legs are the brushed-steel parts reaching the floor
+    const metal = legged.groups.find((m) => m.materialId === ITEM_MATERIALS.metal)!;
+    let minY = Infinity;
+    for (let i = metal.start; i < metal.start + metal.count; i++) minY = Math.min(minY, legged.positions[legged.indices[i]! * 3 + 1]!);
+    expect(minY).toBeCloseTo(0, 6);
+    // the top is a slab with a hole: its top face is at h - 0.10 (0.82) and the bowl floor lies lower
+    const ceramic = legged.groups.find((m) => m.materialId === ITEM_MATERIALS.ceramic)!;
+    const ys = new Set<number>();
+    for (let i = ceramic.start; i < ceramic.start + ceramic.count; i++) ys.add(Math.round(legged.positions[legged.indices[i]! * 3 + 1]! * 1e4) / 1e4);
+    expect(Math.max(...ys)).toBeCloseTo(0.82, 4);
+    expect(Math.min(...[...ys].filter((y) => y > 0.5))).toBeLessThan(0.8);
+  });
+
+  it('wallFitting worktop and bracket: a white slab up to 0.6 m deep, and an L bracket (wall plate and arm) of the same white, both exact to their box', () => {
+    const wf = gen('wallFitting');
+    expect(wf.params.safeParse({ kind: 'worktop', d: 0.61 }).success).toBe(false);
+    for (const raw of [{ kind: 'worktop', w: 1.25, d: 0.56, h: 0.03 }, { kind: 'worktop', w: 0.3, d: 0.6, h: 0.02 }, { kind: 'bracket', w: 0.035, d: 0.3, h: 0.28 }, { kind: 'bracket', w: 0.02, d: 0.01, h: 0.02 }]) expectSound(wf, raw);
+    const slab = wf.generate(wf.params.parse({ kind: 'worktop', w: 1.25, d: 0.56, h: 0.03 }));
+    expect(slab.groups.map((g) => g.materialId)).toEqual([ITEM_MATERIALS.white]);
+    const bracket = wf.generate(wf.params.parse({ kind: 'bracket', w: 0.035, d: 0.3, h: 0.28 }));
+    expect(bracket.groups.map((g) => g.materialId)).toEqual([ITEM_MATERIALS.white]);
+    // the L: the plate against the wall (z -d/2..) runs the whole height, the arm only at the top (z reaches the front only above h - 1 cm)
+    let frontLow = 0;
+    let plate = 0;
+    for (let i = 0; i < bracket.indices.length; i++) {
+      const y = bracket.positions[bracket.indices[i]! * 3 + 1]!;
+      const z = bracket.positions[bracket.indices[i]! * 3 + 2]!;
+      if (z > -0.15 + 0.02 && y < 0.27) frontLow++;
+      if (z < -0.15 + 0.006 && y < 0.01) plate++;
+    }
+    expect(frontLow).toBe(0);
+    expect(plate).toBeGreaterThan(0);
+    expect(gen('wallFitting').params.safeParse({ kind: 'bracket', colour: 'grey' }).success).toBe(true);
+  });
+
+  it('mirror: a wider bottom border (the panel that runs down to the basin) moves the glass up and keeps the box exact', () => {
+    const m = gen('mirror');
+    const plain = expectSound(m, { w: 0.47, h: 1.08, frame: 0.035 });
+    const railed = expectSound(m, { w: 0.47, h: 1.08, frame: 0.035, rail: 0.16, finish: 'light-oak' });
+    const glassMin = (mesh: MeshData) => {
+      const g = mesh.groups.find((x) => x.materialId === ITEM_MATERIALS.mirror)!;
+      let min = Infinity;
+      for (let i = g.start; i < g.start + g.count; i++) min = Math.min(min, mesh.positions[mesh.indices[i]! * 3 + 1]!);
+      return min;
+    };
+    expect(glassMin(plain)).toBeCloseTo(0.035, 4);
+    expect(glassMin(railed)).toBeCloseTo(0.16, 4);
+    expect(gen('mirror').params.safeParse({ rail: 0.5 }).success).toBe(false);
+  });
+
+  it('pipeRun: the item box is the pipe, elbows close the corners, a valve adds chrome, and only valid steps are accepted', () => {
+    const p = gen('pipeRun');
+    const dims = (raw: Record<string, unknown>) => p.describeParams(p.params.parse(raw)).dims;
+    // a drain: 0.25 m standpipe, a step to the right, a drop, a run along the floor
+    const drain = { path: 'd25 r10 d18 r107.5', diameter: 0.04 };
+    const mesh = expectSound(p, drain);
+    expect(dims(drain).w).toBeCloseTo(1.175 + 0.02, 2); // 1.175 m of path plus the radius of the standpipe; the run's own free end stops at its last point
+    expect(dims(drain).h).toBeCloseTo(0.43 + 0.025, 2); // 0.43 down to the lower edge of a sleeve on the run (1.25 x 0.02 below it)
+    expect(dims(drain).d).toBeCloseTo(0.05, 3); // the sleeves are 25 % wider than the pipe
+    expect(mesh.groups.map((g) => g.materialId)).toEqual([ITEM_MATERIALS.whiteMatte]);
+    expect(mesh.indices.length / 3).toBeLessThan(200); // cheap: eight-sided tubes
+    // supply with a stop valve: one more material, chrome, and a taller item
+    const supply = { path: 'd36 r71 u46', diameter: 0.016, valve: 'start' };
+    const valved = expectSound(p, supply);
+    expect(valved.groups.map((g) => g.materialId).sort()).toEqual([ITEM_MATERIALS.metal, ITEM_MATERIALS.whiteMatte].sort());
+    expect(dims(supply).h).toBeCloseTo(dims({ ...supply, valve: 'none' }).h, 6); // the first end is the lower of the two: the valve is inside the box
+    expect(dims({ ...supply, valve: 'end' }).h).toBeGreaterThan(dims({ ...supply, valve: 'none' }).h);
+    // sleeves are optional, a direction flips the shape
+    expect(expectSound(p, { ...drain, sleeves: false }).indices.length).toBeLessThan(mesh.indices.length);
+    expect(hash(p.generate(p.params.parse({ ...drain, path: 'u25 r10 u18 r107.5' })))).not.toBe(hash(mesh));
+    expect(parsePipePath('d25 r10')).toEqual([[0, 0], [0, -0.25], [0.1, -0.25]]);
+    // wrong paths are rejected: unknown moves, too short or too long steps, straight back, too many steps
+    for (const path of ['', 'x10', 'r1', 'r401', 'u20 d20', 'l5 r5', 'r10 u', 'r10,u10', Array.from({ length: 13 }, (_, i) => (i % 2 ? 'u' : 'r') + '10').join(' ')]) expect(p.params.safeParse({ path }).success, path).toBe(false);
+    expect(p.params.safeParse({ diameter: 0.5 }).success).toBe(false);
   });
 
   it('bathtub: the taps are at the chosen end and the long side is the width', () => {

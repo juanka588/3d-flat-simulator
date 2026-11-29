@@ -244,6 +244,7 @@ const washbasinParams = z.strictObject({
   shape: z.enum(['round', 'rect']).optional().describe('Vanity only, with basin: the basin outline, "round" (oval) or "rect". Omitted: round.'),
   colour: colourParam('the ceramic (basin, pedestal and vanity top)'),
   finish: finish('white').describe('Vanity and sink only: finish of the cabinet body and fronts. Defaults to "white".'),
+  legs: z.boolean().default(false).describe('Vanity only: stand the cabinet on four slim chrome legs (the floor shows underneath, about 0.18 m) instead of a plinth. Defaults to false.'),
   bowl: z.enum(['steel', 'black']).default('steel').describe('Sink only: "steel" (stainless bowl and drainer) or "black" (black composite). Defaults to "steel".'),
   worktop: z.enum(['quartz', 'concrete']).default('quartz').describe('Sink only: worktop look, "quartz" (polished light stone) or "concrete" (light grey concrete effect). Defaults to "quartz".'),
   mixer: z.boolean().default(false).describe('Sink only: add a tall chrome mixer tap behind the bowl; `h` then counts the tap: the worktop is 0.2 m below it. Defaults to false.'),
@@ -259,7 +260,7 @@ export const washbasin: Generator<WashbasinParams> = {
   category: 'other',
   params: washbasinParams,
   describeParams: ({ w, d, h }) => ({ dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.6, back: 0 } }),
-  generate({ kind, w, d, h, basin, shape, colour, finish: fin, bowl: bowlStyle, worktop, mixer }) {
+  generate({ kind, w, d, h, basin, shape, colour, finish: fin, legs, bowl: bowlStyle, worktop, mixer }) {
     const kit = new Kit();
     const BODY = finishMaterial(fin);
     const W = colour ? ceramicMaterial(colour) : CERAMIC;
@@ -325,8 +326,10 @@ export const washbasin: Generator<WashbasinParams> = {
     }
     // vanity
     const bodyH = h - 0.14;
-    cabinet(kit, { w, d, h: bodyH, base: 'plinth', baseH: 0.1, baseMat: ITEM_MATERIALS.dark, bodyMat: BODY, frontMat: BODY, doors: w >= 0.6 ? 2 : 1, drawers: 0 });
-    kit.box(W, -w / 2, bodyH, -d / 2, w / 2, bodyH + 0.04, d / 2); // ceramic vanity top
+    const footed = legs ? { base: 'legs' as const, baseH: 0.18, baseMat: METAL } : { base: 'plinth' as const, baseH: 0.1, baseMat: ITEM_MATERIALS.dark };
+    cabinet(kit, { w, d, h: bodyH, ...footed, bodyMat: BODY, frontMat: BODY, doors: w >= 0.6 ? 2 : 1, drawers: 0 });
+    const sunk = basin === 'integrated' && shape === 'rect'; // a rectangular integrated basin is cut into the top below
+    if (!sunk) kit.box(W, -w / 2, bodyH, -d / 2, w / 2, bodyH + 0.04, d / 2); // ceramic vanity top
     const rx = Math.min(0.22, w / 2 - 0.04);
     const rz = Math.min(0.17, d / 2 - 0.04);
     const top = bodyH + 0.04;
@@ -358,12 +361,13 @@ export const washbasin: Generator<WashbasinParams> = {
       const inner = Math.max(0.05, 1 - 0.02 / Math.min(rx, rz));
       kit.lathe(W, 0, cz, rx, rz, [[1, top], [1, top + 0.025], [inner, top + 0.025], [inner, top + 0.005], [0, top + 0.005]], 24);
     } else {
-      const t = 0.02;
-      kit.box(W, -rx, top, cz - rz, rx, top + 0.005, cz + rz);
-      kit.box(W, -rx, top + 0.005, cz - rz, -rx + t, top + 0.025, cz + rz);
-      kit.box(W, rx - t, top + 0.005, cz - rz, rx, top + 0.025, cz + rz);
-      kit.box(W, -rx + t, top + 0.005, cz - rz, rx - t, top + 0.025, cz - rz + t);
-      kit.box(W, -rx + t, top + 0.005, cz + rz - t, rx - t, top + 0.025, cz + rz);
+      // a rectangular basin sunk into the top: four slabs round a hole (sharp edges, so the joints do not show), the floor of the bowl 3.4 cm under the surface
+      const [hx0, hz0, hx1, hz1] = [-rx, cz - rz, rx, cz + rz];
+      kit.box(W, -w / 2, bodyH, -d / 2, w / 2, top, hz0, 0);
+      kit.box(W, -w / 2, bodyH, hz1, w / 2, top, d / 2, 0);
+      kit.box(W, -w / 2, bodyH, hz0, hx0, top, hz1, 0);
+      kit.box(W, hx1, bodyH, hz0, w / 2, top, hz1, 0);
+      kit.box(W, hx0, bodyH, hz0, hx1, bodyH + 0.006, hz1, 0);
     }
     kit.box(METAL, -0.012, top, -d / 2 + 0.02, 0.012, h, -d / 2 + 0.05);
     kit.box(METAL, -0.012, h - 0.025, -d / 2 + 0.05, 0.012, h - 0.003, -d / 2 + 0.12);

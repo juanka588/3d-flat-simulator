@@ -46,6 +46,7 @@ const TITLES: Readonly<Record<string, string>> = {
   bathScreen: 'Bath screen',
   handBasin: 'Hand basin',
   washingMachine: 'Washing machine',
+  pipeRun: 'Pipe run',
 };
 
 /** The short name of a generator; an unlisted one falls back to the first words of its description. */

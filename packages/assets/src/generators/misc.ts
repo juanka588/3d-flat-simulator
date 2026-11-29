@@ -18,6 +18,7 @@ const mirrorParams = z.strictObject({
   h: metres('Height of the mirror including its frame.', 1.6, 0.2, 2.4),
   d: metres('Depth of the mirror including its frame.', MIRROR_DEPTH, 0.005, 0.15),
   frame: metres('Width of the frame border.', 0.03, 0.005, 0.1),
+  rail: z.number().min(0.005).max(0.4).optional().describe('Width of the bottom border when it is wider than the rest of the frame (a bathroom mirror set in a wood-effect panel that runs down to the basin). Omitted: same as `frame`.'),
   finish: finish('wood'),
 });
 type MirrorParams = z.infer<typeof mirrorParams>;
@@ -28,15 +29,16 @@ export const mirror: Generator<MirrorParams> = {
   category: 'mirror',
   params: mirrorParams,
   describeParams: ({ w, d, h }) => ({ dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.3, back: 0 } }),
-  generate({ w, d, h, frame, finish: f }) {
+  generate({ w, d, h, frame, rail, finish: f }) {
     const kit = new Kit();
     const mat = finishMaterial(f);
     const fr = Math.min(frame, w / 2 - 0.01, h / 2 - 0.01);
+    const bottom = rail === undefined ? fr : Math.min(rail, h - fr - 0.01);
     kit.box(mat, -w / 2, 0, -d / 2, -w / 2 + fr, h, d / 2);
     kit.box(mat, w / 2 - fr, 0, -d / 2, w / 2, h, d / 2);
-    kit.box(mat, -w / 2 + fr, 0, -d / 2, w / 2 - fr, fr, d / 2);
+    kit.box(mat, -w / 2 + fr, 0, -d / 2, w / 2 - fr, bottom, d / 2);
     kit.box(mat, -w / 2 + fr, h - fr, -d / 2, w / 2 - fr, h, d / 2);
-    kit.box(ITEM_MATERIALS.mirror, -w / 2 + fr, fr, -d / 2 + Math.min(0.005, d / 4), w / 2 - fr, h - fr, d / 2 - Math.min(0.008, d / 3));
+    kit.box(ITEM_MATERIALS.mirror, -w / 2 + fr, bottom, -d / 2 + Math.min(0.005, d / 4), w / 2 - fr, h - fr, d / 2 - Math.min(0.008, d / 3));
     return kit.build();
   },
 };
