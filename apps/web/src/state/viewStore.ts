@@ -22,13 +22,13 @@ function initialBuildingMode(): BuildingMode {
 export const SHOW_PERSON_KEY = 'flat.showPerson';
 
 /**
- * Preference: outline the sockets, switches and door phone in the viewer. Default on in the app; always off in a `?test` page (the render
+ * Preference: outline the sockets, switches and door phone in the viewer. Default off (the "Sockets" toolbar button turns it on, remembered); always off in a `?test` page (the render
  * service for the assistant, the e2e specs), unless a test asks for it with `setComfort({ showElectrical: true })`.
  */
 export const SHOW_ELECTRICAL_KEY = 'flat.showElectrical';
 export function initialShowElectrical(): boolean {
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('test')) return false;
-  return readPref(SHOW_ELECTRICAL_KEY) !== '0';
+  return readPref(SHOW_ELECTRICAL_KEY) === '1';
 }
 
 export const PERSON_HEIGHT_STORAGE_KEY = 'flat.personHeightCm';

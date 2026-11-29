@@ -8,9 +8,9 @@ const page = (search: string, stored: string | null = null) => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the marker outline of the electrical plates (viewStore)', () => {
-  it('is on in the app by default and follows the saved preference', () => {
+  it('is off in the app by default and follows the saved preference', () => {
     page('');
-    expect(initialShowElectrical()).toBe(true);
+    expect(initialShowElectrical()).toBe(false);
     page('', '1');
     expect(initialShowElectrical()).toBe(true);
     page('', '0');

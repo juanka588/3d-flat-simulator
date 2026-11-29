@@ -1,6 +1,6 @@
 /**
- * The marker outline of the electrical plates (sockets, switches, door phone): one unlit overlay mesh, on by default in the
- * app, off in `?test` pages (the render service for the assistant, the specs), switchable in the sidebar, remembered.
+ * The marker outline of the electrical plates (sockets, switches, door phone): one unlit overlay mesh, off by default in the
+ * app and in `?test` pages (the render service for the assistant, the specs), switched by the "Sockets" toolbar button, remembered.
  * It costs one draw call when on and nothing when off. Screenshots go to the test output folder.
  */
 import { expect, test } from '@playwright/test';
@@ -21,27 +21,30 @@ const calls = async (page: Page) => {
   return flat(page, (f) => f.stats().calls);
 };
 
-test('the app outlines the plates by default, and "Show sockets & switches" switches it off and on, remembered across reloads', async ({ page }) => {
+test('the app hides the outline by default; the "Sockets" toolbar button switches it on and off, remembered across reloads', async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, '/');
-  const box = page.getByTestId('show-electrical');
-  await expect(box).toBeChecked();
+  const button = page.getByTestId('show-electrical');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(await meshes(page)).not.toContain(MARKERS);
+
+  await button.click();
+  await rendered(page);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(await meshes(page)).toContain(MARKERS);
   await savePng(page, test.info().outputPath('orbit-markers-on.png'));
-
-  await box.uncheck();
-  await rendered(page);
-  expect(await meshes(page)).not.toContain(MARKERS);
-  expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('0');
+  expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('1');
   await page.reload();
   await page.evaluate(() => window.__flat!.ready);
   await rendered(page);
-  await expect(page.getByTestId('show-electrical')).not.toBeChecked();
-  expect(await meshes(page)).not.toContain(MARKERS);
-
-  await page.getByTestId('show-electrical').check();
-  await rendered(page);
+  await expect(page.getByTestId('show-electrical')).toHaveAttribute('aria-pressed', 'true');
   expect(await meshes(page)).toContain(MARKERS);
+
+  await page.getByTestId('show-electrical').click();
+  await rendered(page);
+  await expect(page.getByTestId('show-electrical')).toHaveAttribute('aria-pressed', 'false');
+  expect(await meshes(page)).not.toContain(MARKERS);
+  expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe('0');
 });
 
 test('a ?test page (the render path for the assistant) has no overlay by default, whatever the saved preference, and the render call keeps it off', async ({ page }) => {
