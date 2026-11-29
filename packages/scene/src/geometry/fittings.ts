@@ -207,10 +207,11 @@ function buildSashes(fit: MeshBuilder, glass: MeshBuilder, f: WallFrame, opening
     emitQuad(glass, [p(g0, gy0), p(g1, gy0), p(g1, gy1), p(g0, gy1)], frameDir(f, 0, 1), uvs, BUILTIN_MATERIALS.glass, owner);
     if (i < n - 1) box(fit, f, [c - 0.012, c + 0.012], [-SD - 0.004, SD + 0.004], [y0, y1], mat, owner); // cover strip over the meeting stiles
   }
-  // White handle on the room side, on the leaf that meets the next one (or the free edge of a single leaf).
+  // White handle on the room side, on the leaf that meets the next one (or the free edge of a single leaf: opposite its
+  // `hinge`, so the end jamb by default and the start jamb when hinged at the end).
   const q = (opening.swing ?? 'right') === 'left' ? 1 : -1;
   const face = q * (SD + (n > 1 ? 0.004 : 0));
-  const sc = n > 1 ? s0 + width - 0.03 : s1 - 0.0225;
+  const sc = n > 1 ? s0 + width - 0.03 : (opening.hinge ?? 'start') === 'end' ? s0 + 0.0225 : s1 - 0.0225;
   const hm = BUILTIN_MATERIALS.handleWhite;
   const hy = WINDOW_HANDLE_HEIGHT;
   const dd = (a: number, c: number): [number, number] => (q > 0 ? [face + a, face + c] : [face - c, face - a]);

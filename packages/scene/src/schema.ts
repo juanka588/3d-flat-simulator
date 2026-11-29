@@ -142,7 +142,10 @@ export const Opening = z.strictObject({
   sill: z.number().nonnegative().default(0),
   /** Whether the opening lets light through. Defaults to true for windows, false for doors. */
   glazed: z.boolean().optional(),
-  /** Door leaf: which end of the opening is hinged, and which wall side it swings into. */
+  /**
+   * Door leaf: which end of the opening is hinged, and which wall side it swings into. A single-sash window also uses
+   * `hinge`: its handle sits on the free edge, the other jamb.
+   */
   hinge: z.enum(['start', 'end']).optional(),
   swing: z.enum(['left', 'right']).optional(),
   /**
