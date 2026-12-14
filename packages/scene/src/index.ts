@@ -8,6 +8,7 @@ export * from './plan-check';
 export * from './plan-fix';
 export { findForeignRecesses, type ForeignRecess } from './plan-recess';
 export * from './stats';
+export * from './paint';
 export * from './collision';
 export * from './camera';
 export * from './view';

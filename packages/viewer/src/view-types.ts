@@ -47,6 +47,11 @@ export interface ViewState {
    * spot. Off unless `true`: renders for the assistant never get it (see `?test` in viewStore and the render script).
    */
   showElectrical?: boolean;
+  /**
+   * Top view only: the name and area of every room, and dimension lines (width, distance to the walls) for the window, door or item
+   * under the pointer or selected. Off unless `true`: renders for the assistant never get it (see `?test` in viewStore).
+   */
+  showMeasures?: boolean;
   /** Ids of walls or rooms to flag in red (the plan-check finding under the pointer). */
   highlight?: readonly string[];
   /** Where the person stands (the last walk pose, or where the user dragged the ghost); null = the default walk start. */

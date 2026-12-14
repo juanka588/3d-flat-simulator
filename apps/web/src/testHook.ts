@@ -500,6 +500,7 @@ export function installTestHook(): void {
       if (partial.translucentDoors !== undefined) useViewStore.getState().setTranslucentDoors(partial.translucentDoors);
       if (partial.showPerson !== undefined) useViewStore.getState().setShowPerson(partial.showPerson);
       if (partial.showElectrical !== undefined) useViewStore.getState().setShowElectrical(partial.showElectrical);
+      if (partial.showMeasures !== undefined) useViewStore.getState().setShowMeasures(partial.showMeasures);
       if (partial.buildingMode !== undefined) useViewStore.getState().setBuildingMode(partial.buildingMode);
       await whenRendered();
     },

@@ -31,6 +31,20 @@ export function initialShowElectrical(): boolean {
   return readPref(SHOW_ELECTRICAL_KEY) === '1';
 }
 
+/**
+ * Preference: the top view shows room areas and, under the pointer, the dimensions of windows, doors and items. Default on (the "Measures"
+ * toolbar button, remembered); always off in a `?test` page (the render service, the e2e specs) unless a test asks for it.
+ */
+export const SHOW_MEASURES_KEY = 'flat.showMeasures';
+export function initialShowMeasures(): boolean {
+  if (isTestPage()) return false;
+  return readPref(SHOW_MEASURES_KEY) !== '0';
+}
+
+function isTestPage(): boolean {
+  return typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('test');
+}
+
 export const PERSON_HEIGHT_STORAGE_KEY = 'flat.personHeightCm';
 
 function initialPersonHeight(): number {
@@ -45,6 +59,9 @@ interface ViewStore extends ViewState {
   /** Preference (persisted, default on in the app, off in `?test` pages): the marker outline around the electrical plates. */
   showElectrical: boolean;
   setShowElectrical: (on: boolean) => void;
+  /** Preference (persisted, default on in the app, off in `?test` pages): room areas and hover dimensions in the top view. */
+  showMeasures: boolean;
+  setShowMeasures: (on: boolean) => void;
   /** Where the person stands: the last walk pose or a drag of the ghost; null = the default walk start. Not persisted. */
   person: PersonPlacement | null;
   setPerson: (p: PersonPlacement | null) => void;
@@ -91,6 +108,11 @@ export const useViewStore = create<ViewStore>((set) => ({
     // a ?test page (render path, e2e) never persists: its choice must not leak into the user's profile
     if (!(typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('test'))) writePref(SHOW_ELECTRICAL_KEY, on ? '1' : '0');
     set({ showElectrical: on });
+  },
+  showMeasures: initialShowMeasures(),
+  setShowMeasures: (on) => {
+    if (!isTestPage()) writePref(SHOW_MEASURES_KEY, on ? '1' : '0');
+    set({ showMeasures: on });
   },
   person: null,
   setPerson: (p) => set({ person: p }),

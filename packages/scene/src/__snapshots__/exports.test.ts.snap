@@ -348,6 +348,7 @@ exports[`@flat/scene export snapshot > exposes the same runtime names 1`] = `
   "orbitPose",
   "overlaps",
   "ownerAt",
+  "paintAreas",
   "paintMaterial",
   "paintMaterialId",
   "parseCommand",

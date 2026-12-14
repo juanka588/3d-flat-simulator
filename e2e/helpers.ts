@@ -19,6 +19,8 @@ export async function openApp(page: Page): Promise<void> {
   await page.addInitScript(() => {
     try {
       if (localStorage.getItem('flat.showElectrical') === null) localStorage.setItem('flat.showElectrical', '0');
+      // Same for the top-view measures (room labels, hover dimensions): e2e/plan-measures.e2e.ts covers them.
+      if (localStorage.getItem('flat.showMeasures') === null) localStorage.setItem('flat.showMeasures', '0');
     } catch {
       // storage blocked: the default applies
     }

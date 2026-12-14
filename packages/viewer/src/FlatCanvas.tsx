@@ -14,6 +14,7 @@ import { buildingFraming } from './building-framing';
 import { CompassDriver, CompassOverlay } from './Compass';
 import { SelectionHighlight } from './SelectionHighlight';
 import { StructuralOverlay } from './StructuralOverlay';
+import { PlanMeasures } from './PlanMeasures';
 import { ShellMesh, CLICK_DRAG_TOLERANCE_PX } from './ShellMesh';
 import { ItemsMesh, useItemModels } from './ItemsMesh';
 import { VIEWER_ELEMENT_ID, WalkControls } from './WalkControls';
@@ -142,6 +143,7 @@ function FlatCanvasInner({ scene, view, showStructural = true, overlays, isManua
           {(sc) => <Shell scene={sc} view={view} onSelect={onSelect} />}
         </ViewerGuard>
         {view.mode === 'top' && showStructural && <StructuralOverlay scene={scene} />}
+        {view.mode === 'top' && view.showMeasures === true && <PlanMeasures scene={scene} selection={view.selection} />}
         {overlays}
         {view.mode === 'walk' ? (
           <WalkControls key={`walk:${sceneKey(scene)}`} scene={scene} start={placement} onEnd={onWalkEnd} personHeightCm={view.personHeightCm} onExit={onExitWalk ?? noop} pose={view.camera?.mode === 'walk' ? view.camera : undefined} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} />

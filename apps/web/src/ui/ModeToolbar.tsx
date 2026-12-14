@@ -2,6 +2,7 @@ import { useStructuralOverlay } from '../state/structuralOverlay';
 import { useViewStore } from '../state/viewStore';
 import type { ViewMode } from '@flat/viewer';
 import { HistoryButtons } from './HistoryButtons';
+import { PaintSummary } from './PaintSummary';
 
 const MODES: { id: ViewMode; label: string }[] = [
   { id: 'orbit', label: 'Orbit' },
@@ -50,7 +51,26 @@ function ElectricalToggle() {
   );
 }
 
+/** Top view: room areas and the dimensions of the window, door or item under the pointer (on by default, remembered). */
+function MeasuresToggle() {
+  const on = useViewStore((s) => s.showMeasures);
+  const setOn = useViewStore((s) => s.setShowMeasures);
+  return (
+    <button
+      type="button"
+      className="measures-toggle"
+      data-testid="show-measures"
+      aria-pressed={on}
+      title={on ? 'Hide room areas and dimensions' : 'Show room areas, and the dimensions of the window, door or item under the pointer'}
+      onClick={() => setOn(!on)}
+    >
+      Measures
+    </button>
+  );
+}
+
 export function ModeToolbar({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewMode) => void }) {
+  const measures = useViewStore((s) => s.showMeasures);
   return (
     <>
       <div role="group" aria-label="Camera mode" className="mode-toolbar">
@@ -62,9 +82,11 @@ export function ModeToolbar({ mode, onChange }: { mode: ViewMode; onChange: (mod
       </div>
       <div role="group" aria-label="Highlights" className="mode-toolbar">
         <ElectricalToggle />
+        {mode === 'top' && <MeasuresToggle />}
       </div>
       <HistoryButtons />
       {mode === 'top' && <StructuralLegend />}
+      {mode === 'top' && measures && <PaintSummary />}
     </>
   );
 }

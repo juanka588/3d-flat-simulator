@@ -69,6 +69,50 @@ body {
 .viewer {
   position: absolute;
   inset: 0;
+  /* its own stacking context: plan labels (DOM, positioned over the canvas) never cover the panels drawn over the stage */
+  isolation: isolate;
+}
+/* Top view measures (PlanMeasures in @flat/viewer): room name + area, dimension values, the hovered object's size. */
+.plan-room-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 0 0 1px rgba(21, 89, 201, 0.18);
+  color: #1d2433;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+/* while a window, door or item is measured the room labels step back so the dimensions read clearly */
+.plan-room-label.dimmed {
+  opacity: 0.35;
+}
+.plan-room-name {
+  font-weight: 600;
+}
+.plan-room-area {
+  color: #1559c9;
+}
+.plan-dim-label,
+.plan-dim-info {
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  background: #1559c9;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.plan-dim-label.depth {
+  background: #0f8a6a;
+}
+.plan-dim-info {
+  background: #1d2433;
+  font-weight: 500;
 }
 .panel {
   margin: 0 0 0.75rem;
@@ -923,6 +967,65 @@ legend {
 .history-meta {
   display: block;
   color: #6a6a72;
+  font-size: 0.72rem;
+}
+.paint-summary {
+  margin: 0 0 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d5d5da;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+.paint-summary h2 {
+  font-size: 0.85rem;
+  margin: 0 0 0.25rem;
+}
+.paint-summary dl {
+  margin: 0;
+}
+.paint-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.05rem 0;
+}
+.paint-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.paint-summary .paint-total {
+  font-weight: 600;
+  border-top: 1px solid #e2e2e6;
+  margin-top: 0.15rem;
+  padding-top: 0.15rem;
+}
+.paint-summary .paint-other {
+  color: #6b6b72;
+}
+.paint-summary details {
+  margin-top: 0.3rem;
+}
+.paint-summary table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.paint-summary th,
+.paint-summary td {
+  padding: 0.05rem 0;
+  font-weight: normal;
+  text-align: right;
+}
+.paint-summary tbody th,
+.paint-summary thead th:first-child {
+  text-align: left;
+}
+.paint-summary thead th {
+  color: #6b6b72;
+}
+.paint-note {
+  margin: 0.3rem 0 0;
+  color: #6b6b72;
   font-size: 0.72rem;
 }
 .structural-legend {
