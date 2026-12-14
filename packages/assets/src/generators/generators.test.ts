@@ -79,17 +79,17 @@ function hash(mesh: MeshData): string {
 describe('generator registry', () => {
   it('registers the furniture generators, the TV, the fixed bathroom / kitchen ware and the CG4 curtains and pendant and the CG8 stand-ins in the process-wide registry', () => {
     expect(GENERATORS.list().map((g) => g.id)).toEqual(
-      ['basket', 'bathScreen', 'bathtub', 'bed', 'bookshelf', 'catTree', 'catWall', 'chair', 'cooktop', 'curtains', 'cushion', 'desk', 'frame', 'fridge', 'handBasin', 'island', 'kitchenBase', 'kitchenWall', 'lamp', 'mirror', 'nightstand', 'ovenColumn', 'pendant', 'pipeRun', 'plant', 'radiator', 'rug', 'sideboard', 'slatPanel', 'sofa', 'table', 'throwBlanket', 'toilet', 'tv', 'tvUnit', 'vase', 'wallFitting', 'wallTiles', 'wardrobe', 'washbasin', 'washingMachine'],
+      ['basket', 'bathScreen', 'bathtub', 'bed', 'bookshelf', 'catTree', 'catWall', 'chair', 'cooktop', 'curtains', 'cushion', 'desk', 'frame', 'fridge', 'handBasin', 'island', 'kitchenBase', 'kitchenWall', 'lamp', 'mirror', 'nightstand', 'officeChair', 'ovenColumn', 'pendant', 'pipeRun', 'plant', 'radiator', 'rug', 'sideboard', 'slatPanel', 'sofa', 'table', 'throwBlanket', 'toilet', 'tv', 'tvUnit', 'vase', 'wallFitting', 'wallTiles', 'wardrobe', 'washbasin', 'washingMachine'],
     );
-    expect(ALL_GENERATORS).toHaveLength(41);
+    expect(ALL_GENERATORS).toHaveLength(42);
   });
   it('registerGenerators is idempotent and fills any registry', () => {
     const r = createGeneratorRegistry();
     registerGenerators(r);
     registerGenerators(r);
-    expect(r.list()).toHaveLength(41);
+    expect(r.list()).toHaveLength(42);
     registerGenerators();
-    expect(GENERATORS.list()).toHaveLength(41);
+    expect(GENERATORS.list()).toHaveLength(42);
   });
   it('assertGeneratorsRegistered passes on the process-wide registry and names what is missing otherwise', () => {
     expect(() => assertGeneratorsRegistered()).not.toThrow();
@@ -193,6 +193,7 @@ describe('generator geometry snapshot (determinism across versions)', () => {
         "lamp": "a122e85a4b0e",
         "mirror": "9f58ba728e26",
         "nightstand": "17cb49fdb6c2",
+        "officeChair": "10da4d4be453",
         "ovenColumn": "2412ee287c73",
         "pendant": "6b40fd1ba1b4",
         "pipeRun": "5699ccaea7d9",

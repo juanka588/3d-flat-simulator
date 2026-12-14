@@ -141,6 +141,94 @@ export const chair: Generator<ChairParams> = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// Office chair
+// ---------------------------------------------------------------------------------------------
+
+const officeChairParams = z.strictObject({
+  w: metres('Overall width of the chair (across the armrests, or the seat without them).', 0.66, 0.45, 0.8),
+  d: metres('Overall depth of the chair (front of the seat to the back).', 0.62, 0.45, 0.8),
+  h: metres('Overall height including the backrest (and headrest).', 1.2, 0.85, 1.4),
+  seat: metres('Height of the seat above the floor (kept 0.35 m under h).', 0.5, 0.38, 0.6),
+  headrest: z.boolean().default(true).describe('A headrest above the backrest. Defaults to true.'),
+  arms: z.boolean().default(true).describe('Armrests on both sides. Defaults to true.'),
+  frame: z.enum(['black', 'white']).default('black').describe('Colour of the base, the frame and the armrests: "black" or "white". Defaults to "black".'),
+  colour: colourParam('the mesh back and the seat (default charcoal)'),
+});
+type OfficeChairParams = z.infer<typeof officeChairParams>;
+
+/**
+ * Ergonomic office chair, the seat front at +z and the back at -z: a five-star base on casters, a chrome gas lift, the
+ * tilt mechanism, an upholstered seat, a framed mesh backrest with a lumbar pad, an optional headrest and armrests.
+ */
+export const officeChair: Generator<OfficeChairParams> = {
+  id: 'officeChair',
+  label: 'Office chair (swivel, five-star base on casters, mesh back); seat front +z',
+  category: 'chair',
+  params: officeChairParams,
+  describeParams: ({ w, d, h }) => ({ dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.6, back: 0.15 } }),
+  generate({ w, d, h, seat: seatWanted, headrest, arms, frame, colour }) {
+    const kit = new Kit();
+    const F = frame === 'white' ? ITEM_MATERIALS.whiteMatte : ITEM_MATERIALS.compositeBlack;
+    const M = fabricMaterial('weave', colour ?? 'charcoal');
+    const C = ITEM_MATERIALS.chrome;
+    const seat = Math.min(seatWanted, h - 0.35);
+    const back = -d / 2;
+    // base: five legs from the hub to the casters, one pointing forward; the star stays inside the box
+    const cr = 0.025; // caster radius
+    const R = Math.min(0.33, (w / 2 - cr - 0.004) / Math.sin((2 * Math.PI) / 5), d / 2 - cr - 0.004);
+    const hubTop = 0.13;
+    kit.prism(F, 0, 0.065, 0, 0.045, 0.045, hubTop, 12);
+    for (let i = 0; i < 5; i++) {
+      const a = (2 * Math.PI * i) / 5;
+      const x = R * Math.sin(a);
+      const z = R * Math.cos(a);
+      kit.tube(F, [0, 0.1, 0], [x, 0.07, z], 0.02, 8);
+      kit.prism(F, x, 0, z, cr, cr, 0.05, 8);
+      kit.box(F, x - 0.012, 0.05, z - 0.012, x + 0.012, 0.075, z + 0.012, 0);
+    }
+    // gas lift (black sleeve, chrome piston) up to the mechanism under the seat
+    const mechY = seat - 0.09;
+    kit.prism(F, 0, hubTop, 0, 0.032, 0.032, hubTop + (mechY - hubTop) * 0.5, 12);
+    kit.prism(C, 0, hubTop, 0, 0.022, 0.022, mechY, 12);
+    kit.box(F, -0.13, mechY, -0.13, 0.13, seat - 0.065, 0.13, 0);
+    // seat cushion
+    const seatW = arms ? Math.max(0.3, w - 0.17) : w;
+    kit.box(M, -seatW / 2, seat - 0.07, back + 0.07, seatW / 2, seat, d / 2, 0.02);
+    // spine from the mechanism up behind the seat to the backrest
+    kit.box(F, -0.035, mechY, back + 0.02, 0.035, seat - 0.065, -0.13, 0);
+    kit.box(F, -0.035, mechY, back + 0.02, 0.035, seat + 0.1, back + 0.055, 0);
+    // framed mesh backrest with a lumbar pad
+    const bw = Math.min(seatW, 0.5);
+    const b0 = seat + 0.07;
+    const b1 = headrest ? h - 0.17 : h;
+    const t = 0.028;
+    kit.box(F, -bw / 2, b0, back, -bw / 2 + t, b1, back + 0.04, 0);
+    kit.box(F, bw / 2 - t, b0, back, bw / 2, b1, back + 0.04, 0);
+    kit.box(F, -bw / 2 + t, b1 - t, back, bw / 2 - t, b1, back + 0.04, 0);
+    kit.box(F, -bw / 2 + t, b0, back, bw / 2 - t, b0 + t, back + 0.04, 0);
+    kit.box(M, -bw / 2 + t, b0 + t, back + 0.012, bw / 2 - t, b1 - t, back + 0.026, 0);
+    kit.box(F, -bw * 0.38, seat + 0.15, back + 0.026, bw * 0.38, seat + 0.25, back + 0.05, 0.008);
+    if (headrest) {
+      kit.box(F, -0.02, b1, back + 0.005, 0.02, h - 0.1, back + 0.03, 0);
+      kit.box(M, -0.15, h - 0.13, back, 0.15, h, back + 0.06, 0.015);
+    }
+    if (arms) {
+      for (const s of [-1, 1]) {
+        const xo = (s * w) / 2;
+        const xi = xo - s * 0.08;
+        const lo = Math.min(xo, xi);
+        const hi = Math.max(xo, xi);
+        const post0 = s > 0 ? xo - 0.055 : xo + 0.025;
+        kit.box(F, Math.min(s * seatW * 0.3, post0), mechY + 0.005, -0.03, Math.max(s * seatW * 0.3, post0 + 0.03), mechY + 0.03, 0.02, 0); // bracket under the seat
+        kit.box(F, post0, mechY + 0.005, -0.03, post0 + 0.03, seat + 0.2, 0.02, 0); // post
+        kit.box(F, lo, seat + 0.2, -0.1, hi, seat + 0.23, 0.16, 0.01); // pad
+      }
+    }
+    return kit.build();
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
 // Sofa
 // ---------------------------------------------------------------------------------------------
 

@@ -166,7 +166,7 @@ describe('search_assets', () => {
     const { call: c } = await setup();
     const { r, j } = await c('search_assets');
     // 39 generators (cat wall and cat tree) (CG8 stand-ins, hand basin, bath screen, washing machine): ~4k tokens
-    expect(tokens(r)).toBeLessThanOrEqual(4750); // the TV unit's tall-side-cabinet switch
+    expect(tokens(r)).toBeLessThanOrEqual(4850); // the TV unit's tall-side-cabinet switch, the office chair
     const bed = j.parametric.find((g: any) => g.id === 'bed');
     expect(bed).toMatchObject({ category: 'bed' });
     expect(bed.params.w).toMatch(/^number 0\.6\.\.2\.4 =1\.6$/);

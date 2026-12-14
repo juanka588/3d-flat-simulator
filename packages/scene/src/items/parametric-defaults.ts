@@ -7,6 +7,8 @@ import { colourFromWords } from './colour-words';
 // ---------------------------------------------------------------------------------------------
 
 type Params = Record<string, number | string | boolean>;
+/** Words of a desk chair that swivels on casters. */
+const OFFICE_CHAIR_WORDS = /\b(bureau|office|ergonom\w*|gaming|gamer|swivel|pivotante?|task chair|desk chair)\b/;
 const foldName = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Product names of a kitchen island (French and English). */
 const ISLAND_NAME = /\b(ilot|island)\b/;
@@ -75,6 +77,7 @@ export const GENERATOR_LIMITS: Readonly<Record<string, { w: Range; d: Range; h: 
   handBasin: { w: [0.25, 0.6], d: [0.18, 0.4], h: [0.15, 0.35] },
   wallFitting: { w: [0.02, 3], d: [0.01, 0.6], h: [0.02, 2] },
   basket: { w: [0.05, 1.5], d: [0.05, 1.5], h: [0.04, 1] },
+  officeChair: { w: [0.45, 0.8], d: [0.45, 0.8], h: [0.85, 1.4] },
 };
 const within = (v: number, r: Range) => v >= r[0] && v <= r[1];
 const fits = (generator: string, { w, d, h }: Dims): boolean => {
@@ -134,6 +137,11 @@ export function defaultParametricFor(category: ProductCategory, dims: Dims, name
     case 'desk':
       return { generator: 'desk', params: { w, d, h, drawers: w >= 1.2 ? 2 : 0 } };
     case 'chair':
+      // A swivel desk chair (office / bureau / ergonomic / gaming) is the office chair: base on casters, mesh back, headrest above 1.1 m.
+      if (OFFICE_CHAIR_WORDS.test(words) && fits('officeChair', dims)) {
+        const white = /\b(blanc|blanche|white)\b/.test(`${words} ${foldName(colour ?? '')}`);
+        return { generator: 'officeChair', params: { w, d, h, seat: Math.max(0.38, Math.min(0.6, h * 0.41)), headrest: h >= 1.1, arms: w >= 0.55, frame: white ? 'white' : 'black', ...tint } };
+      }
       // A bar stool or high chair sits higher than a dining chair (seat about two thirds of the height).
       return { generator: 'chair', params: { w, d, h, seat: h >= 0.95 ? Math.max(0.55, Math.min(0.75, h * 0.66)) : Math.max(0.25, Math.min(0.55, h * 0.53)) } };
     case 'armchair':
