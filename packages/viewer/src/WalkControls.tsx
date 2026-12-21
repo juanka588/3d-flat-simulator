@@ -45,6 +45,8 @@ interface WalkControlsProps {
   isManualClock?: boolean;
   /** Whether a key aimed at this element drives the walker (false for form fields and the like). */
   acceptsKey?: (target: EventTarget | null) => boolean;
+  /** Where the keys are heard (default: the window). An embed passes its focused host element. */
+  keyTarget?: EventTarget;
 }
 
 /** Desktop browsers lock the pointer to look around; phones have no (usable) pointer lock. */
@@ -56,7 +58,7 @@ function pointerLockUsable(): boolean {
  * First-person walk: pointer lock look on desktop, drag-to-look (mouse, touch, pen) otherwise. Arrow keys / the
  * left stick move, W/A/S/D (ZQSD on AZERTY, by key position) / the right stick look, plus on-screen buttons, wall collision, Esc to leave.
  */
-export function WalkControls({ scene, start, onEnd, personHeightCm, onExit, pose, onUserCamera, isManualClock = false, acceptsKey }: WalkControlsProps) {
+export function WalkControls({ scene, start, onEnd, personHeightCm, onExit, pose, onUserCamera, isManualClock = false, acceptsKey, keyTarget }: WalkControlsProps) {
   const manualClock = useRef(isManualClock);
   const keyFilter = useRef(acceptsKey);
   useLayoutEffect(() => {
@@ -144,15 +146,16 @@ export function WalkControls({ scene, start, onEnd, personHeightCm, onExit, pose
       if (e.code.startsWith('Shift') && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target)) pressed.current.add(e.code);
     };
     // The camera keys (arrows move, W/A/S/D look: layout independent `code`s) and their releases, focus rules, blur.
-    const detach = attachCameraKeys(pressed.current, { accepts: (t) => !isTypingTarget(t) && (keyFilter.current?.(t) ?? true), arrowsFree: () => true, wake: invalidate });
+    const detach = attachCameraKeys(pressed.current, { accepts: (t) => !isTypingTarget(t) && (keyFilter.current?.(t) ?? true), arrowsFree: () => true, wake: invalidate, ...(keyTarget ? { target: keyTarget } : {}) });
     const stopPad = watchGamepad(invalidate);
-    window.addEventListener('keydown', down);
+    const at: EventTarget = keyTarget ?? window;
+    at.addEventListener('keydown', down as EventListener);
     return () => {
-      window.removeEventListener('keydown', down);
+      at.removeEventListener('keydown', down as EventListener);
       detach();
       stopPad();
     };
-  }, [invalidate]);
+  }, [invalidate, keyTarget]);
 
   // Drag-to-look: mouse when pointer lock is not engaged, and always for touch and pen. One pointer
   // looks at a time; the on-screen buttons are separate elements, so holding "forward" with one thumb
