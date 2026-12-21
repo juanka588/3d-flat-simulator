@@ -669,8 +669,8 @@ The user wants to reuse the modelled house, and the 3D visualisation and interac
 |---|---|---|
 | P12 | Library builds for scene, assets and viewer; `development` export condition for the workspace; changesets; pack plus consumer smoke test in CI | M. **Done 2026-12-21** (see below) |
 | P13 | `@flat/scene/live` types plus `applyLiveState`; viewer `liveState`, `bindings` and the overlay and marker props; a demo route `/?live=demo` that animates fake entity states | M |
-| P14 | `<flat-viewer>` custom element plus a minimal example (an HTML file, and a Home Assistant-style Lit card) | S/M |
-| P15 | API reports and a docs page "Embedding the viewer" | S |
+| P14 | `<flat-viewer>` custom element plus a minimal example (an HTML file, and a Home Assistant-style Lit card) | S/M. **Done 2026-12-21** (see below) |
+| P15 | API reports (the docs page "Embedding the viewer" exists since P14: `docs/embedding.md`) | S |
 
 **P12 record (done 2026-12-21).** `pnpm build:libs` (vite library mode, one output file per module, plus tsc declarations), `pnpm pack:libs` (tarballs in `.tmp/packs/`), `pnpm smoke:consumer` (npm-installs the tarballs into `scripts/ci/consumer-smoke/`, outside the workspace, type-checks and builds it, renders Charme in headless Chromium) and the CI job `libs`. Differences from the plan above:
 - **No `development` export condition.** The workspace `exports` stay plain source paths. A `development` condition is only honoured by Vite and vitest; tsx, node and the MCP server would resolve `import` to `dist` unless every launcher passed `--conditions=development`. `pack:libs` therefore generates the tarball's `package.json` (`types` + `import` into `dist`) from the workspace `exports`; build entries come from the same `exports` (so `@flat/scene/live` needs no build change). Subpaths that must stay workspace-only are listed in `flatLibrary.skipExports` (`@flat/assets/node`, `@flat/viewer/testing`).
@@ -678,6 +678,12 @@ The user wants to reuse the modelled house, and the 3D visualisation and interac
 - `sideEffects` lives under `flatLibrary.sideEffects` in each `package.json` and is copied into the tarball's manifest only: `@flat/assets` lists `./dist/register.js` (generator registration), scene and viewer are `false`. A top-level `sideEffects` in the workspace would also apply to the source files the app bundles (it changed the web bundle by a few hundred bytes), and the assets index test pins it as absent.
 - The viewer imports three's Draco files with `?url`, so a consumer needs Vite (or a bundler with the same asset-URL import). `@flat/assets/node` is not built (node only, used by `apps/server`).
 - `check-no-retailer` has `--tarball <file>` and `--dir <dir>` modes for packages.
+
+**P14 record (done 2026-12-21).** `@flat/viewer/element` (new `exports` entry, built and packed by the P12 scripts without a change): `defineFlatViewer(tag)` and the class `FlatViewerElement`, with properties/attributes `scene`, `scene-url`, `view`, `liveState`, `highlight`, `selection`, `lighting`, `quality`, `assets-base`, `model-origin`; events `flat-select`, `flat-ready`, `flat-error`, `flat-view`; methods `flyTo`, `setView`, `cameraState`. Full API and the Home Assistant mapping example: `docs/embedding.md`. Differences from the plan above:
+- The element lives in a shadow root and its keys act only when the element is the event target. `flat-hover` is not there (the viewer has no hover event). `flyTo` moves the camera at once.
+- The element may import the viewer only (ESLint row), so everything that needs `@flat/scene` (parsing, the lighting presets, the `flyTo` poses, the pick detail) is in `packages/viewer/src/embed.ts`, outside `element/`, with unit tests.
+- A page that opens straight into lamp-lit lighting draws black under software GL (P13 report): the element draws its first frames by day and applies `evening` / `night` 0.4 s later; `flat-ready` waits for that. The root cause is still not found.
+- `pnpm smoke:consumer` also drives `element.html` (plain TypeScript, no React) and `ha-card.html` (the example card): renders in the evening, WC and SDB lit by their lamps, `flat-select` on a click, `flyTo` moves the camera, keys not stolen, bad scene gives `flat-error`, a mocked `hass.states` drives the lamps.
 
 The home-management app itself (the Home Assistant integration, entity discovery, auth, its own repo) is out of scope here. This repo only delivers the reusable model, viewer and contracts.
 

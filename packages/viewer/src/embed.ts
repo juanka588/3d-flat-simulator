@@ -1,0 +1,192 @@
+import { DEFAULT_LIGHTING, applyPreset, fitOrbit, footprintOf, itemDims, openingFrame, parseScene, roomOverviewPose, topPose, walkPoseInRoom, wallLength } from '@flat/scene';
+import type { Box3, CameraPose, LightingView, Scene } from '@flat/scene';
+import type { Selection, ViewMode } from './view-types';
+import { zoneSelectionId } from './selection';
+
+/**
+ * Pure helpers behind `<flat-viewer>` (`@flat/viewer/element`): scene parsing, the lighting presets, the event detail of a pick and
+ * the camera pose `flyTo` aims at. They live here, outside `element/`, because the element may depend on the viewer only and these
+ * need `@flat/scene`; no DOM, no React, so they run (and are tested) in node.
+ */
+
+export type { CameraPose, Scene } from '@flat/scene';
+export type { LiveState } from '@flat/scene/live';
+
+/** Parses a scene from a JSON string or an already-parsed object; the error is one readable line. */
+export function readScene(input: unknown): { ok: true; scene: Scene } | { ok: false; error: string } {
+  let value = input;
+  if (typeof input === 'string') {
+    try {
+      value = JSON.parse(input);
+    } catch (e) {
+      return { ok: false, error: `the scene is not valid JSON: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  }
+  const parsed = parseScene(value);
+  if (parsed.ok) return { ok: true, scene: parsed.scene };
+  return { ok: false, error: `the scene file is not a valid flat scene: ${parsed.errors.slice(0, 3).join('; ')}` };
+}
+
+// ---- lighting ---------------------------------------------------------------------------------------
+
+export type LightingPreset = 'day' | 'evening' | 'night';
+/** A preset, or a date, a time and whether the lamps are on (no `time`: 12:00 with lamps off, 20:00 with lamps on). */
+export type LightingSpec = LightingPreset | { date?: string; time?: string; lampsOn?: boolean };
+
+const isPreset = (v: unknown): v is LightingPreset => v === 'day' || v === 'evening' || v === 'night';
+
+/** Reads the `lighting` attribute: a preset name, or a JSON object of a `LightingSpec`. Anything else is `undefined`. */
+export function parseLightingAttribute(text: string | null): LightingSpec | undefined {
+  if (text === null) return undefined;
+  const t = text.trim();
+  if (isPreset(t)) return t;
+  if (!t.startsWith('{')) return undefined;
+  try {
+    const v: unknown = JSON.parse(t);
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as LightingSpec) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The lighting view for a spec: `day` (noon, sun, lamps off), `evening` (20:00 on the winter solstice, every lamp on, so rooms
+ * without a window are lit by their lamps) or `night` (23:00, no sun, every lamp on). Lamps of the scene's `liveState` are applied
+ * on top by the viewer, so a bound light still follows its entity.
+ */
+export function resolveLighting(scene: Scene, spec: LightingSpec = 'day'): LightingView {
+  const base: LightingView = { ...DEFAULT_LIGHTING, showContext: false };
+  if (isPreset(spec)) return applyPreset(base, spec, scene.site, scene.lights);
+  const lit = applyPreset(base, spec.lampsOn === true ? 'evening' : 'day', scene.site, scene.lights);
+  const date = typeof spec.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(spec.date) ? spec.date : lit.date;
+  const time = typeof spec.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(spec.time) ? spec.time : lit.time;
+  return { ...lit, date, time };
+}
+
+// ---- pick event ---------------------------------------------------------------------------------------
+
+/** What `flat-select` carries (and `selection` accepts as `id`). `kind` `room` is a floor click; `zone` a floor zone (`id` = `zone:<room>/<zone>`). */
+export interface FlatSelectDetail {
+  kind: 'room' | 'zone' | 'wall' | 'opening' | 'item' | 'ceiling' | 'electrical' | 'context';
+  id: string;
+  roomId?: string;
+  zoneId?: string;
+  /** Walls only: the clicked face. */
+  face?: string;
+}
+
+export function selectDetail(selection: Selection | null): FlatSelectDetail | null {
+  if (!selection) return null;
+  if (selection.kind === 'floor') {
+    return selection.zoneId
+      ? { kind: 'zone', id: zoneSelectionId(selection.entityId, selection.zoneId), roomId: selection.entityId, zoneId: selection.zoneId }
+      : { kind: 'room', id: selection.entityId, roomId: selection.entityId };
+  }
+  return {
+    kind: selection.kind,
+    id: selection.entityId,
+    ...(selection.roomId ? { roomId: selection.roomId } : {}),
+    ...(selection.face ? { face: selection.face } : {}),
+  };
+}
+
+// ---- flyTo ---------------------------------------------------------------------------------------
+
+/** The scene entity `flyTo` aims at: its room (if known) and a world box (X = plan x, Y = up, Z = plan y). */
+interface Focus {
+  kind: 'room' | 'item' | 'light' | 'opening' | 'wall';
+  roomId?: string;
+  box: Box3;
+}
+
+const boxOfPlan = (pts: readonly (readonly [number, number])[], y0: number, y1: number): Box3 => ({
+  min: [Math.min(...pts.map((p) => p[0])), y0, Math.min(...pts.map((p) => p[1]))],
+  max: [Math.max(...pts.map((p) => p[0])), y1, Math.max(...pts.map((p) => p[1]))],
+});
+
+function roomAt(scene: Scene, x: number, y: number): string | undefined {
+  // Even-odd test: enough to name the room of a point.
+  for (const r of scene.rooms) {
+    let inside = false;
+    const p = r.polygon;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [xi, yi] = p[i]!;
+      const [xj, yj] = p[j]!;
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    if (inside) return r.id;
+  }
+  return undefined;
+}
+
+/** Id forms `flyTo` and `selection` take: a room, item, light, opening or wall id, or `zone:<room>/<zone>` (its room). */
+function focusOf(scene: Scene, id: string): Focus | null {
+  const zone = id.match(/^zone:([^/]+)\//);
+  const wanted = zone ? zone[1]! : id;
+  const room = scene.rooms.find((r) => r.id === wanted);
+  if (room) return { kind: 'room', roomId: room.id, box: boxOfPlan(room.polygon, 0, 2.5) };
+  const item = scene.items.find((i) => i.id === id);
+  if (item) {
+    const d = itemDims(item);
+    const el = item.elevation ?? 0;
+    const roomId = item.roomId ?? roomAt(scene, item.position[0], item.position[1]);
+    return { kind: 'item', ...(roomId ? { roomId } : {}), box: boxOfPlan(footprintOf(item.position, item.rotation, d), el, el + d.h) };
+  }
+  const light = scene.lights.find((l) => l.id === id);
+  if (light) {
+    const roomId = light.roomId ?? roomAt(scene, light.position[0], light.position[1]);
+    return { kind: 'light', ...(roomId ? { roomId } : {}), box: boxOfPlan([light.position], Math.max(0, light.elevation - 0.5), light.elevation + 0.1) };
+  }
+  const opening = scene.openings.find((o) => o.id === id);
+  if (opening) {
+    const frame = openingFrame(scene, opening);
+    if (!frame) return null;
+    const half = opening.width / 2;
+    const a: [number, number] = [frame.centre[0] - frame.dir[0] * half, frame.centre[1] - frame.dir[1] * half];
+    const b: [number, number] = [frame.centre[0] + frame.dir[0] * half, frame.centre[1] + frame.dir[1] * half];
+    const roomId = frame.leftRoom?.id ?? frame.rightRoom?.id;
+    return { kind: 'opening', ...(roomId ? { roomId } : {}), box: boxOfPlan([a, b], opening.sill, opening.sill + opening.height) };
+  }
+  const wall = scene.walls.find((w) => w.id === id);
+  if (wall && wallLength(wall) > 0) return { kind: 'wall', box: boxOfPlan([wall.start, wall.end], 0, wall.height) };
+  return null;
+}
+
+/** Smallest framed footprint (metres): a lamp or a socket would otherwise be framed from a few centimetres. */
+const MIN_FRAME_M = 2.4;
+
+function paddedBox(box: Box3): Box3 {
+  const grow = (lo: number, hi: number): [number, number] => {
+    const missing = Math.max(0, MIN_FRAME_M - (hi - lo));
+    return [lo - missing / 2, hi + missing / 2];
+  };
+  const [x0, x1] = grow(box.min[0], box.max[0]);
+  const [z0, z1] = grow(box.min[2], box.max[2]);
+  return { min: [x0, box.min[1], z0], max: [x1, Math.max(box.max[1], 1.2), z1] };
+}
+
+/**
+ * The camera pose that frames `id` in `mode`, or null for an id the scene does not have.
+ * - orbit: a room is framed like the room overview preset; anything else from the south-east, 45 degrees up, with the thing and a
+ *   little of its surroundings in view;
+ * - top: the plan, centred on the thing (a room fills the view);
+ * - walk: the eye stands in the thing's room (looking at an opening when it is one); an entity outside every room gives null.
+ */
+export function flyToPose(scene: Scene, id: string, mode: ViewMode, aspect = 4 / 3): CameraPose | null {
+  const focus = focusOf(scene, id);
+  if (!focus) return null;
+  const a = Number.isFinite(aspect) && aspect > 0.2 ? aspect : 4 / 3;
+  if (mode === 'walk') {
+    if (!focus.roomId) return null;
+    return walkPoseInRoom(scene, focus.roomId, focus.kind === 'opening' ? { facing: { openingId: id } } : undefined);
+  }
+  if (mode === 'top') {
+    if (focus.kind === 'room') return topPose(scene, { roomId: focus.roomId!, aspect: a });
+    const b = paddedBox(focus.box);
+    const w = b.max[0] - b.min[0];
+    const h = b.max[2] - b.min[2];
+    return { mode: 'top', center: [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2], halfHeight: Math.min(200, Math.max(h / 2, w / 2 / a) * 1.1), rotationDeg: 0 };
+  }
+  if (focus.kind === 'room') return roomOverviewPose(scene, focus.roomId!, { aspect: a });
+  return fitOrbit(paddedBox(focus.box), { azimuthDeg: 135, elevationDeg: 45, fovDeg: 50, aspect: a, margin: 0.1 });
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>@flat consumer smoke: custom element</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #frame { width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <!-- No React on this page: the element brings its own. -->
+    <div id="frame">
+      <flat-viewer id="viewer" lighting="evening" assets-base="/"></flat-viewer>
+    </div>
+    <script type="module" src="/src/element.ts"></script>
+  </body>
+</html>

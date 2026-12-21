@@ -64,6 +64,17 @@ export function perfProfileFor(input: { coarsePointer: boolean; cores?: number; 
 }
 
 let cached: PerfProfile | null = null;
+let qualityOverride: 'low' | 'high' | null = null;
+
+/**
+ * Forces the profile (`<flat-viewer quality>`); null goes back to the URL / build default / device heuristics. The profile is read
+ * when a canvas mounts (shadow maps are allocated from it), so a canvas that is already up keeps the one it started with.
+ */
+export function setQualityOverride(quality: 'low' | 'high' | null): void {
+  if (quality === qualityOverride) return;
+  qualityOverride = quality;
+  cached = null;
+}
 
 /** The profile of this device, decided once per page load (shadow maps are allocated from it). */
 export function getPerfProfile(): PerfProfile {
@@ -72,7 +83,7 @@ export function getPerfProfile(): PerfProfile {
   // The URL wins; then the build/dev-server default (`VITE_FLAT_QUALITY=low`, used by the nightly CI whose software GL
   // compiles the full profile's shaders 40% slower); then the device heuristics.
   const urlQuality = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('quality') : null;
-  const override = urlQuality ?? (import.meta.env?.VITE_FLAT_QUALITY as string | undefined) ?? null;
+  const override = qualityOverride ?? urlQuality ?? (import.meta.env?.VITE_FLAT_QUALITY as string | undefined) ?? null;
   let caps: GlCaps | null = null;
   if (typeof document !== 'undefined') {
     try {
