@@ -63,7 +63,9 @@ The element fills its parent (`display:block; width:100%; height:100%; min-heigh
 | `liveState` | `LiveState \| null` | Runtime device state keyed by scene ids (section 5). Lights drive the lamps through the normal photometry; no geometry is rebuilt. |
 | `highlight` | `string[]` | Scene ids outlined in orange. |
 | `selection` | `string \| null` | Scene id to select and outline. A click in the viewer changes it too. Floor zones: `zone:<room>/<zone>`. |
-| `lighting` (`lighting`) | `'day' \| 'evening' \| 'night' \| { date?, time?, lampsOn? }` | `day`: noon, sun, lamps off. `evening`: 20:00 on the winter solstice, every lamp on, so windowless rooms are lit by their lamps. `night`: 23:00, no sun, every lamp on. The object form takes `date` (`YYYY-MM-DD`), `time` (`HH:mm`; default 12:00, or 20:00 when `lampsOn`) and `lampsOn`. The attribute is a name or JSON: `lighting='{"lampsOn":true}'`. |
+| `lighting` (`lighting`) | `'day' \| 'evening' \| 'night' \| 'auto' \| { date?, time?, lampsOn?, live? }` | `day`: noon, sun, lamps off. `evening`: 20:00 on the winter solstice, every lamp on, so windowless rooms are lit by their lamps. `night`: 23:00, no sun, every lamp on. `auto`: live, the real sun of the flat's location (`scene.site`, or `site`) at the time it is NOW in the site's time zone, looked at again at the start of every minute; the lamps are on once the sun has set. The object form takes `date` (`YYYY-MM-DD`), `time` (`HH:mm`; default 12:00, or 20:00 when `lampsOn`), `lampsOn` and `live: true` (follow the clock for whatever `date` / `time` leave out; `{ live: true, lampsOn: true }` is now with the lamps always on). The attribute is a name or JSON: `lighting='{"lampsOn":true}'`. Sun, shadows, sky and the light that comes through the windows all follow the date and time, as in the app. A lighting set after the first frame is applied at once. |
+| `context` (`context-url`) | `SiteContext \| string \| null` | The neighbouring buildings of the site (the app's IGN BD TOPO context, `packages/scene/fixtures/charme-3205.context.json`): an object or its JSON text; `context-url` / `contextUrl` fetches it. They are drawn (ghosted) and cast their shade on the flat. Validated with the `SiteContext` schema; an invalid one fires `flat-error` (`source: 'context'`) and is ignored. Without it the flat is lit without neighbours. |
+| `site` | `Site \| null` | Where the flat is (`{ latitude, longitude, northAngle?, timezone?, ... }`, the scene's `Site`, validated with its zod schema; an invalid one fires `flat-error` and is ignored). It replaces `scene.site` for the sun, the sky, the compass and `auto`. For a host that knows the location (Home Assistant's `latitude` / `longitude` / `time_zone`) and the scene does not carry the right one. The element itself knows nothing about Home Assistant. |
 | `quality` (`quality`) | `'low' \| 'high' \| 'auto'` | Rendering profile (pixel ratio, shadow maps, light probes). `auto` decides from the device. Shared by every viewer on the page; changing it remounts the canvas. |
 | `assetsBase` (`assets-base`), `modelOrigin` (`model-origin`) | `string \| null` | Section 2. |
 
@@ -72,27 +74,43 @@ Events (all `CustomEvent`, `bubbles` and `composed`, so a listener on `document`
 | Event | `detail` |
 |---|---|
 | `flat-select` | `{ kind, id, roomId?, zoneId?, face? } \| null` (`null`: click on empty space). `kind`: `room`, `zone`, `wall`, `opening`, `item`, `ceiling`, `electrical`, `context`. A floor click is `room` (or `zone`, with `id` = `zone:<room>/<zone>`). A wall click carries the room on the clicked face in `roomId`. Picking is off in walk view. |
+| `flat-hover` | `{ kind, id, roomId?, zoneId?, face? } \| null`: what is under the mouse (same shape as `flat-select`), `null` when it is nothing. At most about 30 times a second, only when the entity changes. Desktop mouse and pen only: never on touch, never in walk view. See Hover below. |
 | `flat-ready` | `{ scene }`: a frame has been drawn with the requested lighting. Fired again after a new scene. |
-| `flat-error` | `{ source: 'scene' \| 'render' \| 'webgl', message }`. |
+| `flat-error` | `{ source: 'scene' \| 'context' \| 'render' \| 'webgl', message }`. |
 | `flat-view` | `{ view }`: the view changed (also when walk view is left with Esc). |
-
-There is no `flat-hover`: the viewer has no hover event yet.
 
 Methods: `setView(view)` (back to that view's default framing), `flyTo(id): boolean` and `cameraState(): { mode, position, target } | null`.
 `flyTo` takes a room, item, light, opening or wall id and moves the camera at once (no animation): orbit and top frame it (a room like the room overview preset, anything
 else from the south-east at 45 degrees; in top view the plan is centred on it), walk stands in its room. It returns `false` for an unknown id. Moving the camera by hand
 drops the framed pose, as in the app.
 
-Keyboard: the camera keys (WASD, arrows, Q/E) act only when the element is the event target: it takes focus on a pointer press (`tabindex="0"`), and keys aimed at the rest of
-the page (inputs, other panels) are left alone.
+Hover: on a desktop pointer the pickable entity under the mouse (an item, an opening, a wall face, a room floor or floor zone: what a click would select; lights have no
+pick geometry, so they are not hoverable) gets a light orange tint (the selection's colour at a lower opacity), the cursor becomes a pointer and `flat-hover` is sent. It
+reuses the click's pick path with one ray per look-up, at most every 33 ms; the canvas draws on demand, so the picture is redrawn only when the hovered entity changes, and
+no geometry is rebuilt. A pressed button (a drag) clears it. There is no hover on touch screens.
+
+Keyboard (it must not fight the page's own shortcuts, Home Assistant has global single-key ones: `e`, `c`, `a`, `m`, `/`...):
+
+- The element is focusable (`tabindex="0"`, set when missing), takes the focus on a pointer press and shows a ring (`:host(:focus)`) while it has it.
+- It hears keys only while it has the focus: it listens on itself, not on the window. Unfocused, it neither handles nor swallows anything, and the page's shortcuts work.
+- Focused, it handles the camera keys (arrows move, W/A/S/D or Z/Q/S/D look, by key position) and Esc, and it calls `stopPropagation()` on those AND on every plain printable key
+  (letters, digits, `/`, `?`, space), on `keydown` and `keyup`, so the page's `document` / `window` listeners never see them. Chords (Ctrl / Cmd / Alt + key) and non-printing keys
+  (Tab, F-keys, a bare Shift) are left alone.
+- Esc leaves the walk view; anywhere else it gives the focus back to the page.
+- Walk view keeps pointer lock for the mouse look; Esc during a lock is the browser's own and releases it.
+
+The policy is `packages/viewer/src/key-policy.ts` (unit-tested); `e2e/element.e2e.ts` runs it against a page-level `keydown` listener.
+
+Real location and time: the sun comes from `scene.site` (latitude, longitude, time zone, `northAngle`; or the `site` property) and the date and time of `lighting`, exactly as in the
+app; `lighting="auto"` plus a `context` gives the live sun, the neighbours' shade and the sky of now. The flat is drawn in its time zone, whatever the browser's.
 
 Known limitation: a page that opens straight into lamp-lit lighting draws black on some GL implementations (SwiftShader in CI; P13 report). The element therefore draws its first
 frames by day and applies `evening` / `night` about 0.4 s later; `flat-ready` waits for that.
 
 ## 4. Typing
 
-`@flat/viewer/element` ships `.d.ts`: `FlatViewerElement`, `HTMLElementTagNameMap['flat-viewer']`, the event types in `HTMLElementEventMap`, and `FlatSelectDetail`, `LightingSpec`,
-`LiveState`. `Scene` and the other scene types come from `@flat/scene`.
+`@flat/viewer/element` ships `.d.ts`: `FlatViewerElement`, `HTMLElementTagNameMap['flat-viewer']`, the event types in `HTMLElementEventMap`, and `FlatSelectDetail`, `FlatHoverDetail`,
+`LightingSpec`, `LiveState`, `Site`, `SiteContext`. `Scene` and the other scene types come from `@flat/scene`.
 
 ## 5. Live state from Home Assistant (example with made-up ids)
 

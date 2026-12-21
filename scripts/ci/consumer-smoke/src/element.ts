@@ -13,7 +13,7 @@ declare global {
 defineFlatViewer();
 const el = document.querySelector('flat-viewer')!; // typed by HTMLElementTagNameMap
 const events: { type: string; detail: unknown }[] = [];
-for (const type of ['flat-select', 'flat-ready', 'flat-error', 'flat-view'] as const) {
+for (const type of ['flat-select', 'flat-hover', 'flat-ready', 'flat-error', 'flat-view'] as const) {
   document.addEventListener(type, (e) => events.push({ type, detail: (e as CustomEvent).detail })); // events bubble and cross the shadow root
 }
 window.__element = { el, events };

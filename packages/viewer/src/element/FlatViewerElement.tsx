@@ -3,8 +3,9 @@ import type { Root } from 'react-dom/client';
 import type { RootState } from '@react-three/fiber';
 import { FlatCanvas } from '../FlatCanvas';
 import { configureViewer } from '../config';
-import { flyToPose, parseLightingAttribute, readScene, resolveLighting, selectDetail } from '../embed';
-import type { CameraPose, FlatSelectDetail, LightingSpec, LiveState, Scene } from '../embed';
+import { flyToPose, isLiveLighting, msToNextMinute, parseLightingAttribute, readContext, readScene, readSite, resolveLighting, selectDetail } from '../embed';
+import type { CameraPose, FlatSelectDetail, LightingSpec, LiveState, Scene, Site, SiteContext } from '../embed';
+import { keyDecision } from '../key-policy';
 import { setQualityOverride } from '../perf';
 import { selectionForId } from '../selection';
 import { DEFAULT_PERSON_HEIGHT_CM } from '../walk-camera';
@@ -15,10 +16,12 @@ import { ELEMENT_CSS } from './styles';
 export type FlatViewerView = ViewMode;
 export type FlatViewerQuality = 'low' | 'high' | 'auto';
 export type { FlatSelectDetail, LightingSpec };
+/** `flat-hover` detail: what is under the mouse (same shape as `flat-select`), or null when nothing is. */
+export type FlatHoverDetail = FlatSelectDetail;
 
 /** `flat-error` detail: where it went wrong and a readable message. */
 export interface FlatErrorDetail {
-  source: 'scene' | 'render' | 'webgl';
+  source: 'scene' | 'context' | 'render' | 'webgl';
   message: string;
 }
 
@@ -31,13 +34,14 @@ export interface FlatCameraState {
 
 export interface FlatViewerEventMap {
   'flat-select': CustomEvent<FlatSelectDetail | null>;
+  'flat-hover': CustomEvent<FlatHoverDetail | null>;
   'flat-ready': CustomEvent<{ scene: string }>;
   'flat-error': CustomEvent<FlatErrorDetail>;
   'flat-view': CustomEvent<{ view: ViewMode }>;
 }
 
 const VIEWS: readonly ViewMode[] = ['orbit', 'top', 'walk'];
-const PROPERTIES = ['scene', 'sceneUrl', 'view', 'liveState', 'highlight', 'selection', 'lighting', 'quality', 'assetsBase', 'modelOrigin'] as const;
+const PROPERTIES = ['scene', 'sceneUrl', 'view', 'liveState', 'highlight', 'selection', 'lighting', 'context', 'contextUrl', 'site', 'quality', 'assetsBase', 'modelOrigin'] as const;
 /** How long the first frames are drawn by day before a lamp-lit lighting is applied (see `#lightingOpen`). */
 const LIGHTING_GATE_MS = 400;
 const NO_HIGHLIGHT: readonly string[] = [];
@@ -50,11 +54,12 @@ const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as ty
  * It mounts its own React root; the host never sees React. See `docs/embedding.md`.
  *
  * Properties (all also settable before the element is defined): `scene`, `sceneUrl`, `view`, `liveState`, `highlight`, `selection`,
- * `lighting`, `quality`, `assetsBase`, `modelOrigin`. Attributes: `scene-url`, `view`, `lighting`, `quality`, `assets-base`, `model-origin`.
- * Events (bubbling, composed): `flat-select`, `flat-ready`, `flat-error`, `flat-view`. Methods: `flyTo(id)`, `setView(view)`, `cameraState()`.
+ * `lighting`, `context`, `contextUrl`, `site`, `quality`, `assetsBase`, `modelOrigin`. Attributes: `scene-url`, `view`, `lighting`, `context-url`, `quality`,
+ * `assets-base`, `model-origin`.
+ * Events (bubbling, composed): `flat-select`, `flat-hover`, `flat-ready`, `flat-error`, `flat-view`. Methods: `flyTo(id)`, `setView(view)`, `cameraState()`.
  */
 export class FlatViewerElement extends Base {
-  static observedAttributes = ['scene-url', 'view', 'lighting', 'quality', 'assets-base', 'model-origin'];
+  static observedAttributes = ['scene-url', 'view', 'lighting', 'context-url', 'quality', 'assets-base', 'model-origin'];
 
   #shadow: ShadowRoot | null = null;
   #mount: HTMLDivElement | null = null;
@@ -64,6 +69,13 @@ export class FlatViewerElement extends Base {
 
   #sceneInput: unknown = null;
   #scene: Scene | null = null;
+  // The scene as parsed; `#scene` is the same with the `site` override applied (the same object when there is none).
+  #sceneBase: Scene | null = null;
+  #siteOverride: Site | null = null;
+  #context: SiteContext | null = null;
+  #contextUrl: string | null = null;
+  #contextToken = 0;
+  #clock: ReturnType<typeof setTimeout> | null = null;
   #sceneUrl: string | null = null;
   #loadToken = 0;
   #error: string | null = null;
@@ -86,6 +98,7 @@ export class FlatViewerElement extends Base {
   #dayLighting: ReturnType<typeof resolveLighting> | null = null;
   #gateTimer: ReturnType<typeof setTimeout> | null = null;
   #r3f: RootState | null = null;
+  #hover: FlatHoverDetail | null = null;
 
   // Derived and cached so FlatCanvas sees the same objects until an input changes.
   #lighting: ReturnType<typeof resolveLighting> | null = null;
@@ -148,14 +161,58 @@ export class FlatViewerElement extends Base {
     this.#rebuildView();
   }
 
-  /** `'day' | 'evening' | 'night'`, or `{ date?, time?, lampsOn? }`. Evening and night switch every lamp on: rooms without a window are lit by them. Attribute `lighting` (a name or JSON). */
+  /**
+   * `'day' | 'evening' | 'night' | 'auto'`, or `{ date?, time?, lampsOn?, live? }`. Evening and night switch every lamp on: rooms without a window are lit by them.
+   * `auto` is live: the sun of the flat's site (`scene.site`, or the `site` property) now, in its time zone, looked at again every minute; the lamps are on once
+   * the sun has set (`{ live: true, lampsOn }` forces them). Attribute `lighting` (a name or JSON).
+   */
   get lighting(): LightingSpec {
     return this.#lightingSpec;
   }
   set lighting(spec: LightingSpec | null | undefined) {
     this.#lightingSpec = spec ?? 'day';
     this.#lighting = null;
+    // The day-first gate is for the first frames only: a lighting asked for after a frame has been drawn is applied at once (it used to be swallowed).
+    if (this.#ready) this.#lightingOpen = true;
+    this.#armClock();
     this.#rebuildView();
+  }
+
+  /** Neighbouring buildings of the site (`SiteContext` JSON, an object or a string, or null): drawn, and they shade the flat. Attribute `context-url` fetches it. */
+  get context(): SiteContext | null {
+    return this.#context;
+  }
+  set context(value: SiteContext | string | null) {
+    this.#contextToken += 1;
+    this.#setContext(value);
+  }
+
+  /** URL of a `SiteContext` JSON to fetch (attribute `context-url`). A failure fires `flat-error` (`source: 'context'`) and the flat is drawn without neighbours. */
+  get contextUrl(): string | null {
+    return this.#contextUrl;
+  }
+  set contextUrl(url: string | null) {
+    this.#contextUrl = url || null;
+    if (this.#contextUrl) void this.#fetchContext(this.#contextUrl);
+    else this.#contextToken += 1;
+  }
+
+  /** Where the flat is (`Site`: latitude, longitude, northAngle, timezone, ...): replaces `scene.site` for the sun, the sky and the compass. For a host that knows the location (a fallback). Null: the scene's own. */
+  get site(): Site | null {
+    return this.#siteOverride;
+  }
+  set site(value: Site | null) {
+    if (value === null || value === undefined) {
+      this.#siteOverride = null;
+    } else {
+      const r = readSite(value);
+      if (!r.ok) {
+        this.#emit('flat-error', { source: 'scene', message: r.error } satisfies FlatErrorDetail);
+        return;
+      }
+      this.#siteOverride = r.site;
+    }
+    this.#applySite();
   }
 
   /** `'low' | 'high' | 'auto'`: the rendering profile (pixel ratio, shadow maps, probes). Attribute `quality`. Shared by every viewer on the page. */
@@ -239,6 +296,8 @@ export class FlatViewerElement extends Base {
       this.#mount.className = 'stage';
       this.#shadow.append(style, this.#mount);
       this.addEventListener('pointerdown', this.#focusOnPointer);
+      this.addEventListener('keydown', this.#onKey);
+      this.addEventListener('keyup', this.#onKey);
     }
     if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
     this.#root = createRoot(this.#mount!);
@@ -247,16 +306,19 @@ export class FlatViewerElement extends Base {
       if (p && p !== prev.problem && this.isConnected) this.#emit('flat-error', { source: p.source === 'webgl' ? 'webgl' : 'render', message: p.message } satisfies FlatErrorDetail);
     });
     this.#configure();
+    this.#armClock();
     this.#rebuildView();
   }
 
   disconnectedCallback(): void {
+    this.#stopClock();
     this.#unsubscribeHealth?.();
     this.#unsubscribeHealth = null;
     // Unmounting the Canvas disposes its renderer and releases the WebGL context.
     this.#root?.unmount();
     this.#root = null;
     this.#r3f = null;
+    this.#hover = null;
     this.#ready = false;
     this.#closeGate();
   }
@@ -275,6 +337,9 @@ export class FlatViewerElement extends Base {
         else if (value === null) this.lighting = 'day';
         break;
       }
+      case 'context-url':
+        this.contextUrl = value;
+        break;
       case 'quality':
         this.quality = value === 'low' || value === 'high' ? value : 'auto';
         break;
@@ -313,6 +378,95 @@ export class FlatViewerElement extends Base {
     configureViewer({ assetsBase: base.endsWith('/') ? base : `${base}/`, modelOrigin: () => origin, subscribe: () => () => undefined });
   }
 
+  /** The scene with the `site` override applied: the same object when there is none (every geometry cache is keyed on the scene object). */
+  #withSite(scene: Scene): Scene {
+    return this.#siteOverride ? { ...scene, site: this.#siteOverride } : scene;
+  }
+
+  #applySite(): void {
+    if (!this.#sceneBase) return;
+    this.#scene = this.#withSite(this.#sceneBase);
+    this.#lighting = null;
+    this.#dayLighting = null;
+    if (this.#ready) this.#lightingOpen = true;
+    this.#armClock();
+    this.#rebuildView();
+  }
+
+  #setContext(value: unknown): void {
+    if (value === null || value === undefined) {
+      this.#context = null;
+    } else {
+      const r = readContext(value);
+      if (!r.ok) {
+        this.#context = null;
+        this.#emit('flat-error', { source: 'context', message: r.error } satisfies FlatErrorDetail);
+      } else {
+        this.#context = r.context;
+      }
+    }
+    // The neighbours show (or go) with the context: the lighting view says so.
+    this.#lighting = null;
+    this.#dayLighting = null;
+    if (this.#ready) this.#lightingOpen = true;
+    this.#rebuildView();
+  }
+
+  async #fetchContext(url: string): Promise<void> {
+    const token = ++this.#contextToken;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`.trim());
+      const text = await res.text();
+      if (token !== this.#contextToken) return;
+      this.#setContext(text);
+    } catch (e) {
+      if (token !== this.#contextToken) return;
+      this.#emit('flat-error', { source: 'context', message: `could not load the site context from ${url}: ${messageOf(e)}` } satisfies FlatErrorDetail);
+    }
+  }
+
+  /** A live lighting (`auto`) is looked at again at the start of every minute (and only while the element is connected and has a scene). */
+  #armClock(): void {
+    this.#stopClock();
+    if (!this.isConnected || !this.#scene || !isLiveLighting(this.#lightingSpec)) return;
+    this.#clock = setTimeout(this.#tick, msToNextMinute());
+  }
+
+  #stopClock(): void {
+    if (this.#clock !== null) clearTimeout(this.#clock);
+    this.#clock = null;
+  }
+
+  #tick = (): void => {
+    this.#clock = null;
+    const scene = this.#scene;
+    if (scene && isLiveLighting(this.#lightingSpec)) {
+      const next = resolveLighting(scene, this.#lightingSpec, { hasContext: this.#context !== null });
+      // Nothing to redraw when the minute changed nothing visible (deep night keeps one lighting).
+      if (!this.#lighting || JSON.stringify(this.#lighting) !== JSON.stringify(next)) {
+        this.#lighting = next;
+        if (this.#ready) this.#lightingOpen = true;
+        this.#rebuildView();
+      }
+    }
+    this.#armClock();
+  };
+
+  /** The key policy (see `key-policy.ts`): only a focused element hears keys at all; it keeps its keys and plain letters from the page. */
+  #onKey = (e: KeyboardEvent): void => {
+    const d = keyDecision(e, { walking: this.#mode === 'walk' });
+    if (d.stop) e.stopPropagation();
+    if (d.blur && e.type === 'keydown') this.blur();
+  };
+
+  #onHover = (selection: Selection | null): void => {
+    const detail = selectDetail(selection);
+    if (detail === null && this.#hover === null) return;
+    this.#hover = detail;
+    this.#emit('flat-hover', detail);
+  };
+
   async #fetchScene(url: string): Promise<void> {
     const token = ++this.#loadToken;
     try {
@@ -329,6 +483,7 @@ export class FlatViewerElement extends Base {
 
   #fail(message: string): void {
     this.#scene = null;
+    this.#sceneBase = null;
     this.#sceneInput = null;
     this.#error = message;
     this.#rebuildView();
@@ -346,6 +501,7 @@ export class FlatViewerElement extends Base {
     this.#lighting = null;
     if (input === null || input === undefined) {
       this.#scene = null;
+      this.#sceneBase = null;
       this.#error = null;
       this.#rebuildView();
       return;
@@ -355,8 +511,10 @@ export class FlatViewerElement extends Base {
       this.#fail(parsed.error);
       return;
     }
-    this.#scene = parsed.scene;
+    this.#sceneBase = parsed.scene;
+    this.#scene = this.#withSite(parsed.scene);
     this.#error = null;
+    this.#armClock();
     this.#rebuildView();
   }
 
@@ -364,9 +522,9 @@ export class FlatViewerElement extends Base {
   #rebuildView(): void {
     const scene = this.#scene;
     if (scene) {
-      const wanted = (this.#lighting ??= resolveLighting(scene, this.#lightingSpec));
+      const wanted = (this.#lighting ??= resolveLighting(scene, this.#lightingSpec, { hasContext: this.#context !== null }));
       const lit = !wanted.sunEnabled || Object.values(wanted.lamps).some((l) => l.on === true);
-      const lighting = lit && !this.#lightingOpen ? (this.#dayLighting ??= resolveLighting(scene, 'day')) : wanted;
+      const lighting = lit && !this.#lightingOpen ? (this.#dayLighting ??= resolveLighting(scene, 'day', { hasContext: this.#context !== null })) : wanted;
       const selection = this.#selection ?? (this.#selectionId ? selectionForId(scene, this.#selectionId) : null);
       this.#view = { mode: this.#mode, selection, lighting, personHeightCm: DEFAULT_PERSON_HEIGHT_CM, ...(this.#camera ? { camera: this.#camera } : {}), showMeasures: false };
     } else {
@@ -444,6 +602,9 @@ export class FlatViewerElement extends Base {
           {...(this.#liveState ? { liveState: this.#liveState } : {})}
           highlight={this.#highlight}
           acceptsKey={this.#acceptsKey}
+          keyTarget={this}
+          context={this.#context}
+          onHover={this.#onHover}
           onSelect={this.#onSelect}
           onUserCamera={this.#onUserCamera}
           onExitWalk={this.#onExitWalk}
