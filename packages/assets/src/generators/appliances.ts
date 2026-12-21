@@ -228,3 +228,92 @@ export const washingMachine: Generator<WashingMachineParams> = {
     return kit.build();
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// Robot vacuum with its station (Ecovacs Deebot T80 OMNI)
+// ---------------------------------------------------------------------------------------------
+
+/** Ecovacs spec sheet (DEEBOT T80 OMNI): robot 353 x 351.5 x 98 mm; OMNI station 338 wide x 459 deep (ramp included) x 500 high. */
+const OMNI = { w: 0.338, d: 0.459, h: 0.5, ramp: 0.008 } as const;
+/** A bare charging dock: a small block behind the parked robot. */
+const DOCK = { w: 0.12, d: 0.075, h: 0.085 } as const;
+
+const robotVacuumParams = z.strictObject({
+  station: z.enum(['omni', 'dock', 'none']).default('omni').describe('"omni": tall self-emptying station with ramp; "dock": small charging block; "none": robot only. Defaults to "omni".'),
+  docked: z.boolean().default(true).describe('Robot parked on the station. Defaults to true.'),
+  finish: z.enum(['black', 'white']).default('black').describe('Colour. Defaults to "black".'),
+  robotDiameter: metres('Robot diameter.', 0.353, 0.25, 0.4),
+  robotHeight: metres('Robot height.', 0.098, 0.07, 0.12),
+});
+type RobotVacuumParams = z.infer<typeof robotVacuumParams>;
+
+/** Overall footprint of the robot and its station, so the item dims follow the params exactly. */
+function robotVacuumDims({ station, docked, robotDiameter: D, robotHeight: rh }: RobotVacuumParams) {
+  const robot = station === 'none' || docked;
+  const st = station === 'omni' ? OMNI : station === 'dock' ? DOCK : { w: 0, d: 0, h: 0 };
+  const ramp = station === 'omni' ? OMNI.ramp : 0;
+  return {
+    robot,
+    w: Math.max(st.w, robot ? D : 0),
+    d: station === 'omni' ? OMNI.d : st.d + (robot ? D : 0),
+    h: Math.max(st.h, robot ? ramp + rh : 0),
+  };
+}
+
+export const robotVacuum: Generator<RobotVacuumParams> = {
+  id: 'robotVacuum',
+  label: 'Robot vacuum (Ecovacs Deebot T80 OMNI) docked on its station, back to the wall',
+  category: 'appliance',
+  params: robotVacuumParams,
+  describeParams: (p) => {
+    const { w, d, h } = robotVacuumDims(p);
+    return { dims: { w, d, h }, anchors: boxAnchors(w, d, h), clearance: { front: 0.5, back: 0 } };
+  },
+  generate(p) {
+    const kit = new Kit();
+    const { station, finish, robotDiameter: D, robotHeight: rh } = p;
+    const { robot, d } = robotVacuumDims(p);
+    const white = finish === 'white';
+    const BODY = white ? ITEM_MATERIALS.whiteMatte : ITEM_MATERIALS.compositeBlack;
+    const SKIRT = white ? ITEM_MATERIALS.greyMatte : DARK;
+    const STATION = white ? ITEM_MATERIALS.whiteMatte : ITEM_MATERIALS.anthracite;
+    const RAMP = ITEM_MATERIALS.anthracite;
+    const SMOKED = GLASS;
+    const ALU = ITEM_MATERIALS.aluminium;
+    const back = -d / 2;
+    const ramp = station === 'omni' ? OMNI.ramp : 0;
+    if (station === 'omni') {
+      const sw = OMNI.w / 2;
+      const bayTop = Math.min(OMNI.h - 0.1, ramp + rh + 0.02);
+      const column = Math.max(0.04, d - D - 0.005); // the robot's tail stops at the tower's lower column
+      const topDepth = 0.24;
+      kit.box(RAMP, -sw, 0, back, sw, ramp, d / 2, 0.002); // ramp / mop mat
+      kit.box(STATION, -sw, ramp, back, sw, OMNI.h, back + column); // lower column behind the robot
+      kit.box(STATION, -sw, bayTop, back, sw, OMNI.h, back + topDepth); // dust and water tank block over the robot
+      kit.box(DARK, -sw, OMNI.h * 0.78, back + topDepth - 0.002, sw, OMNI.h * 0.78 + 0.002, back + topDepth + 0.0005, 0); // lid seam
+      kit.box(ALU, -0.026, OMNI.h * 0.55, back + topDepth - 0.0005, 0.026, OMNI.h * 0.55 + 0.008, back + topDepth + 0.0005, 0); // brand plate
+      kit.box(SMOKED, -0.012, OMNI.h * 0.78 + 0.03, back + topDepth - 0.0005, 0.012, OMNI.h * 0.78 + 0.035, back + topDepth + 0.0005, 0); // status light
+    } else if (station === 'dock') {
+      const dw = DOCK.w / 2;
+      kit.box(STATION, -dw, 0, back, dw, DOCK.h, back + DOCK.d);
+      kit.box(SMOKED, -0.03, DOCK.h * 0.55, back + DOCK.d - 0.0005, 0.03, DOCK.h * 0.8, back + DOCK.d + 0.0005, 0); // light bar
+    }
+    if (robot) {
+      const R = D / 2;
+      const zc = d / 2 - R;
+      const y0 = ramp;
+      const top = y0 + rh;
+      kit.prism(SKIRT, 0, y0, zc, R - 0.003, R - 0.003, y0 + rh * 0.34, 24); // dark skirt under the bumper ring
+      kit.prism(BODY, 0, y0 + rh * 0.34, zc, R, R, top - 0.002, 24); // bumper ring and shell
+      kit.prism(BODY, 0, top - 0.002, zc, R - 0.004, R - 0.004, top - 0.001, 24); // top plate
+      kit.box(SMOKED, -0.075, top - 0.001, zc - 0.095, 0.075, top - 0.0005, zc + 0.065, 0); // glossy lid panel
+      // brand "Y" on the lid: stem towards the front, two arms back
+      const jz = zc - 0.012;
+      kit.yawBox(ALU, 0, jz, 0, -0.003, top - 0.0005, 0, 0.003, top, 0.03);
+      kit.yawBox(ALU, 0, jz, (3 * Math.PI) / 4, -0.003, top - 0.0005, 0, 0.003, top, 0.03);
+      kit.yawBox(ALU, 0, jz, (-3 * Math.PI) / 4, -0.003, top - 0.0005, 0, 0.003, top, 0.03);
+      kit.box(SMOKED, -0.055, y0 + rh * 0.36, zc + R - 0.03, 0.055, y0 + rh * 0.8, zc + R - 0.007, 0); // front sensor panel
+    }
+    return kit.build();
+  },
+};
