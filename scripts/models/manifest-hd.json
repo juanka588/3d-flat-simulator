@@ -617,7 +617,7 @@
         "bedroom"
       ],
       "status": "accepted",
-      "front": "-x",
+      "front": "+z",
       "sourceSha256": {
         "archive": "ba52b220060a8bdd35f47e0a93573af6c1866189c846c7e040ab58875e9b7eeb"
       }

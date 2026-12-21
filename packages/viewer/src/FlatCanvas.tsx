@@ -17,6 +17,7 @@ import { StructuralOverlay } from './StructuralOverlay';
 import { PlanMeasures } from './PlanMeasures';
 import { ShellMesh, CLICK_DRAG_TOLERANCE_PX } from './ShellMesh';
 import { ItemsMesh, useItemModels } from './ItemsMesh';
+import { dressedItems } from './dressing-policy';
 import { VIEWER_ELEMENT_ID, WalkControls } from './WalkControls';
 import { WalkOverlay } from './WalkOverlay';
 import { CameraHelp } from './ControlsHelp';
@@ -245,10 +246,11 @@ function Shell({ scene, view, highlight, onSelect }: { scene: Scene; view: ViewS
         : {
             ...baseShell,
             // An item whose model failed is drawn from the generator the chain ended at (the item's own `mesh` is still "provider").
-            // The visual dressing (a mattress on a bed frame) is drawn for every item, also those drawn from a model.
+            // The visual dressing (a mattress on a bed frame) is drawn for every item that is a bare frame, also those drawn from a model
+            // (not from a library lookalike: that is a whole bed, see dressing-policy.ts).
             items: (() => {
               const drawn = scene.items.map((i) => (models.fallbacks.has(i.id) ? { ...i, mesh: models.fallbacks.get(i.id)! } : i));
-              return withElectricalDetails(buildItems({ items: drawn.filter((i) => !models.claimed.has(i.id)) }, { dressed: drawn }), scene);
+              return withElectricalDetails(buildItems({ items: drawn.filter((i) => !models.claimed.has(i.id)) }, { dressed: dressedItems(drawn, (id) => models.controller.state(id)) }), scene);
             })(),
           },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `claimed` is a new set per render; its content changes with `version`
