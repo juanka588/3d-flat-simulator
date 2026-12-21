@@ -9,6 +9,9 @@
     "dev:all": "pnpm --parallel --filter @flat/server --filter @flat/web dev",
     "mcp": "pnpm --silent --filter @flat/mcp start",
     "build": "pnpm -r build",
+    "build:libs": "node scripts/libs/build.mjs",
+    "pack:libs": "node scripts/libs/pack.mjs",
+    "smoke:consumer": "node scripts/ci/consumer-smoke/run.mjs",
     "typecheck": "pnpm -r typecheck && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
@@ -64,6 +67,7 @@
     "tsx": "^4.20.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.0",
+    "vite": "^8.3.5",
     "vitest": "^5.0.5"
   }
 }

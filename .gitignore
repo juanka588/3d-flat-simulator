@@ -43,3 +43,6 @@ captures/
 
 # CG2: the image sidecar env template is committed
 !tools/imagegen/.env.example
+
+# P12: generated for the declaration build of a library (scripts/libs/build.mjs)
+tsconfig.dts.generated.json

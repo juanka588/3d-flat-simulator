@@ -1,6 +1,6 @@
 {
   "name": "@flat/scene",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "src/index.ts",
@@ -22,5 +22,14 @@
   "devDependencies": {
     "@types/earcut": "^3.2.4",
     "fast-check": "^4.10.2"
+  },
+  "files": [
+    "dist",
+    "fixtures/charme-3205.flat.json",
+    "fixtures/charme-3205.context.json",
+    "fixtures/sample.flat.json"
+  ],
+  "flatLibrary": {
+    "sideEffects": false
   }
 }
