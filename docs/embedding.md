@@ -79,8 +79,7 @@ Events (all `CustomEvent`, `bubbles` and `composed`, so a listener on `document`
 There is no `flat-hover`: the viewer has no hover event yet.
 
 Methods: `setView(view)` (back to that view's default framing), `flyTo(id): boolean` and `cameraState(): { mode, position, target } | null`.
-`flyTo` takes a room, item, light, opening or wall id and moves the camera at once (no animation): orbit and top frame it (a room like the room overview preset, anything
-else from the south-east at 45 degrees; in top view the plan is centred on it), walk stands in its room. It returns `false` for an unknown id. Moving the camera by hand
+`flyTo` takes a room, item, light, opening or wall id and moves the camera at once (no animation): orbit and top frame it (a room like the room overview preset; an item, light or opening that belongs to a room from INSIDE that room, on the side it faces (an item's front, the room side of an opening), about 28 degrees up, climbing steeper when the room is too small for that distance; a wall from the south-east at 45 degrees; in top view the plan is centred on it), walk stands in its room. It returns `false` for an unknown id. Moving the camera by hand
 drops the framed pose, as in the app.
 
 Keyboard: the camera keys (WASD, arrows, Q/E) act only when the element is the event target: it takes focus on a pointer press (`tabindex="0"`), and keys aimed at the rest of
