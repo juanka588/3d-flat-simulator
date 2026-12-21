@@ -147,6 +147,10 @@ describe('tracked files scan (synthetic leaks)', () => {
     const p = scanTracked(['captures/room.jpg', 'apps/server/captures/a.txt', 'docs/photos/IMG_1.HEIC', 'docs/clip.mov', 'docs/clip.MOV', 'apps/web/src/IMG_2.heic', 'docs/captures.md'], cfg, () => undefined);
     expect(p.map((x) => x.split(':')[0]).sort()).toEqual(['apps/server/captures/a.txt', 'apps/web/src/IMG_2.heic', 'captures/room.jpg', 'docs/clip.mov', 'docs/clip.MOV', 'docs/photos/IMG_1.HEIC'].sort());
   });
+  it('flags personal Blender models: personal-models/ directories and .blend files', () => {
+    const p = scanTracked(['apps/server/local-assets/personal-models/oven/model.glb', 'personal-models/a.txt', 'docs/x.blend', 'a/b.blend1', 'scripts/models/blender/examples/generic_oven_60.py'], cfg, () => undefined);
+    expect([...new Set(p.map((x) => x.split(':')[0]))].sort()).toEqual(['a/b.blend1', 'apps/server/local-assets/personal-models/oven/model.glb', 'docs/x.blend', 'personal-models/a.txt']);
+  });
   it('flags a captures/ directory in the build output', () => {
     const d = mkdtempSync(join(tmpdir(), 'dist-'));
     mkdirSync(join(d, 'captures'));
