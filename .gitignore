@@ -46,3 +46,6 @@ captures/
 
 # P12: generated for the declaration build of a library (scripts/libs/build.mjs)
 tsconfig.dts.generated.json
+
+# Personal invoices / manuals for the home twin (never commit)
+/bills/
