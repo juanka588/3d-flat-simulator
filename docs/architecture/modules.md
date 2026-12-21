@@ -667,10 +667,17 @@ The user wants to reuse the modelled house, and the 3D visualisation and interac
 ### 8.3 Extra migration steps (after V8)
 | # | Step | Size |
 |---|---|---|
-| P12 | Library builds for scene, assets and viewer; `development` export condition for the workspace; changesets; pack plus consumer smoke test in CI | M |
+| P12 | Library builds for scene, assets and viewer; `development` export condition for the workspace; changesets; pack plus consumer smoke test in CI | M. **Done 2026-12-21** (see below) |
 | P13 | `@flat/scene/live` types plus `applyLiveState`; viewer `liveState`, `bindings` and the overlay and marker props; a demo route `/?live=demo` that animates fake entity states | M |
 | P14 | `<flat-viewer>` custom element plus a minimal example (an HTML file, and a Home Assistant-style Lit card) | S/M |
 | P15 | API reports and a docs page "Embedding the viewer" | S |
+
+**P12 record (done 2026-12-21).** `pnpm build:libs` (vite library mode, one output file per module, plus tsc declarations), `pnpm pack:libs` (tarballs in `.tmp/packs/`), `pnpm smoke:consumer` (npm-installs the tarballs into `scripts/ci/consumer-smoke/`, outside the workspace, type-checks and builds it, renders Charme in headless Chromium) and the CI job `libs`. Differences from the plan above:
+- **No `development` export condition.** The workspace `exports` stay plain source paths. A `development` condition is only honoured by Vite and vitest; tsx, node and the MCP server would resolve `import` to `dist` unless every launcher passed `--conditions=development`. `pack:libs` therefore generates the tarball's `package.json` (`types` + `import` into `dist`) from the workspace `exports`; build entries come from the same `exports` (so `@flat/scene/live` needs no build change). Subpaths that must stay workspace-only are listed in `flatLibrary.skipExports` (`@flat/assets/node`, `@flat/viewer/testing`).
+- **No changesets yet**: nothing is published (packages stay `private`, versions `0.1.0`, consumers install tarballs); add them with the first real publish and the API reports (P15).
+- `sideEffects` lives under `flatLibrary.sideEffects` in each `package.json` and is copied into the tarball's manifest only: `@flat/assets` lists `./dist/register.js` (generator registration), scene and viewer are `false`. A top-level `sideEffects` in the workspace would also apply to the source files the app bundles (it changed the web bundle by a few hundred bytes), and the assets index test pins it as absent.
+- The viewer imports three's Draco files with `?url`, so a consumer needs Vite (or a bundler with the same asset-URL import). `@flat/assets/node` is not built (node only, used by `apps/server`).
+- `check-no-retailer` has `--tarball <file>` and `--dir <dir>` modes for packages.
 
 The home-management app itself (the Home Assistant integration, entity discovery, auth, its own repo) is out of scope here. This repo only delivers the reusable model, viewer and contracts.
 

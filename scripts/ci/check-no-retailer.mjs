@@ -9,9 +9,13 @@
 //  3. `git ls-files` holds no model file outside apps/web/public/models and models-hd, no .env / .envrc file (except .env.example), nothing
 //     under the 3D-FUTURE folders, and no deny-list host outside `allowPaths`.
 // Flags: --dist <dir>, --worktree (also scan untracked, non-ignored files: for local runs before committing).
+//  4. Packages (P12, modules.md section 8.2): `--tarball <file.tgz>` (repeatable) unpacks a `pnpm pack:libs` tarball and `--dir <dir>` (repeatable)
+//     takes a directory; with either flag ONLY those are scanned, with the checks of 2 (no model file of any name, no retailer host, no
+//     .env, no local-catalogue marker), and no model is allowed since a library tarball carries none.
 import { execFileSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -158,9 +162,42 @@ export function gitFiles({ worktree = false, cwd = root } = {}) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
 }
 
+/** Values of every occurrence of a repeatable flag. */
+function flagValues(argv, flag) {
+  return argv.flatMap((a, i) => (a === flag && argv[i + 1] ? [argv[i + 1]] : []));
+}
+
+/** Package mode: scans tarballs and directories; returns the exit code. */
+function scanPackages(cfg, tarballs, dirs) {
+  const problems = [];
+  const work = mkdtempSync(join(tmpdir(), 'check-no-retailer-'));
+  try {
+    const targets = dirs.map((d) => ({ label: d, dir: resolve(d) }));
+    tarballs.forEach((t, i) => {
+      const dir = join(work, String(i));
+      execFileSync('mkdir', ['-p', dir]);
+      execFileSync('tar', ['-xzf', resolve(t), '-C', dir]);
+      targets.push({ label: t, dir });
+    });
+    for (const t of targets) {
+      if (!existsSync(t.dir)) { problems.push(`${t.label}: missing`); continue; }
+      if (walk(t.dir).length === 0) problems.push(`${t.label}: empty`);
+      problems.push(...scanDist(t.dir, cfg).map((p) => `${t.label.split('/').pop()}: ${p}`));
+    }
+    console.log(`check-no-retailer: ${targets.length} package(s) (${targets.map((t) => t.label.split('/').pop()).join(', ')}), ${problems.length} problem(s)`);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  for (const p of problems) console.error(`  ${p}`);
+  return problems.length ? 1 : 0;
+}
+
 function main() {
   const cfg = loadConfig();
   const argv = process.argv.slice(2);
+  const tarballs = flagValues(argv, '--tarball');
+  const dirs = flagValues(argv, '--dir');
+  if (tarballs.length > 0 || dirs.length > 0) process.exit(scanPackages(cfg, tarballs, dirs));
   const distArg = argv.indexOf('--dist');
   const dist = resolve(root, distArg >= 0 ? argv[distArg + 1] : 'apps/web/dist');
   if (!existsSync(dist)) { console.error(`${dist} missing: build the web app first (BASE_PATH=/3d-flat-simulator/ pnpm build)`); process.exit(2); }

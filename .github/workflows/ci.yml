@@ -43,6 +43,34 @@ jobs:
       # D4 local-only guard: no retailer host in the Pages build or in tracked files, no stray GLB/GLTF, no .env or 3D-FUTURE files.
       - run: node scripts/ci/check-no-retailer.mjs
 
+  # P12 library builds (docs/architecture/modules.md section 8.3): build and pack @flat/scene, @flat/assets and @flat/viewer, scan the
+  # tarballs for retailer content, then install them with npm into an app outside the workspace and render the Charme fixture
+  # in headless Chromium (software WebGL). Its own job: the `check` job and the Pages build are unchanged.
+  libs:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - run: pnpm build:libs
+      - run: pnpm pack:libs
+      - run: node scripts/ci/check-no-retailer.mjs --tarball .tmp/packs/flat-scene-0.1.0.tgz --tarball .tmp/packs/flat-assets-0.1.0.tgz --tarball .tmp/packs/flat-viewer-0.1.0.tgz
+      # Reuses the tarballs above; also scans the consumer's dist.
+      - run: pnpm smoke:consumer --skip-pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: consumer-smoke
+          path: .tmp/consumer-smoke/charme.png
+          retention-days: 7
+          if-no-files-found: ignore
+
   # CG2 image sidecar: its Python tests (stdlib only, no model, no GPU) on every push; the Docker image is build-only,
   # on demand (it is ~18 GB unpacked: runner disk is freed first). Neither is part of `check`.
   imagegen:

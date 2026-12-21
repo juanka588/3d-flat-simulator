@@ -102,6 +102,15 @@ The layout switches to the mobile one when the viewport is narrower than 768 px 
 - **iOS / Android.** `viewport-fit=cover` with `env(safe-area-inset-*)` padding, `100dvh` (with a `100%` fallback), inputs at 16 px (no zoom on focus), native date and time inputs ("Exact time" next to the time slider), 44 px minimum targets.
 - **Performance.** Phones (coarse pointer) and machines with at most 2 logical cores use `LOW_PROFILE` in `packages/viewer/src/perf.ts`: canvas DPR capped at 1.5 (2 on desktop), sun shadow map 1024 (2048), point-lamp maps 256 (512), area and spot 512 (1024). `?quality=low` or `?quality=high` forces a profile.
 
+## Library builds (`@flat/scene`, `@flat/assets`, `@flat/viewer`)
+
+The three libraries can be built and packed for use outside this repository (P12 of `docs/architecture/modules.md` section 8.3). Inside the workspace nothing changes: packages are still consumed as TypeScript source.
+
+- `pnpm build:libs` builds ESM + `.d.ts` into `packages/<name>/dist` (vite library mode, one file per module, tsc for declarations). The entries are derived from each package's `exports`, so a new subpath needs no build change. `@flat/assets/node` and `@flat/viewer/testing` are workspace-only (`flatLibrary.skipExports` in their `package.json`).
+- `pnpm pack:libs` writes `flat-scene-0.1.0.tgz`, `flat-assets-0.1.0.tgz` and `flat-viewer-0.1.0.tgz` into `.tmp/packs/` (override with `FLAT_PACK_DIR`). The tarball's `package.json` is generated: `types` + `import` conditions into `dist`, `workspace:*` pinned to the sibling's version.
+- `pnpm smoke:consumer` installs the tarballs with npm into an app outside the workspace (`scripts/ci/consumer-smoke/`), type-checks and builds it, and renders the Charme fixture with `FlatCanvas` in headless Chromium. `node scripts/ci/check-no-retailer.mjs --tarball <file>` (or `--dir <dir>`) scans packages: no retailer host, no model file.
+- Consuming: `npm i ./flat-scene-0.1.0.tgz ./flat-assets-0.1.0.tgz ./flat-viewer-0.1.0.tgz` with `overrides` for `@flat/scene` and `@flat/assets` pointing at the same tarballs (the viewer and assets depend on them by exact version), plus the peers `react`, `react-dom`, `three`, `@react-three/fiber`, `@react-three/drei` and `zustand`. Use Vite (the viewer imports the Draco decoder with `?url`) and call `configureViewer({ assetsBase })` where `assetsBase` is a URL folder, with a trailing slash, that holds the CC0 library (`models/`, `models-hd/`, `materials/`, `env/`, a copy of `apps/web/public`). Retailer models are never in a package.
+
 ## Layout
 
 Packages (`packages/*`, workspace names `@flat/*`; the dependency matrix is enforced by ESLint and `scripts/ci/package-graph.test.mjs`, see `docs/architecture/modules.md`):
