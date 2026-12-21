@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CameraPose, frontOf, parseScene } from '@flat/scene';
 import charme from '@flat/scene/fixtures/charme-3205.flat.json';
-import { flyToPose, rayExit, sameLightingBase, parseLightingAttribute, readScene, resolveLighting, selectDetail } from './embed';
+import { flyToPose, isLiveLighting, localDateTime, msToNextMinute, parseLightingAttribute, rayExit, readContext, readScene, readSite, resolveLighting, sameLightingBase, selectDetail } from './embed';
+import context from '@flat/scene/fixtures/charme-3205.context.json';
 
 const scene = (() => {
   const r = parseScene(charme);
@@ -151,5 +152,93 @@ describe('sameLightingBase', () => {
     expect(sameLightingBase(day, day)).toBe(true);
     expect(sameLightingBase({ ...day, lamps: { ...day.lamps, 'l-live': { on: true } } as never }, day)).toBe(true);
     expect(sameLightingBase(day, evening)).toBe(false);
+  });
+});
+
+describe('live lighting (auto)', () => {
+  const lampsOn = (l: ReturnType<typeof resolveLighting>) => scene.lights.every((x) => l.lamps[x.id]?.on === true);
+  const lampsOff = (l: ReturnType<typeof resolveLighting>) => scene.lights.every((x) => l.lamps[x.id]?.on === false);
+
+  it('is the clock of the site: local date and time in its zone, not the machine\'s', () => {
+    // 2026-07-01 10:30 UTC is 12:30 in Paris (CEST)
+    const noon = resolveLighting(scene, 'auto', { now: new Date('2026-07-01T10:30:00Z') });
+    expect(scene.site.timezone).toBe('Europe/Paris');
+    expect(noon.date).toBe('2026-07-01');
+    expect(noon.time).toBe('12:30');
+    expect(noon.sunEnabled).toBe(true);
+    expect(lampsOff(noon)).toBe(true);
+    // 22:30 UTC on 31 Dec is already 1 Jan, 23:30 in Paris
+    expect(localDateTime(new Date('2026-12-31T22:30:00Z'), 'Europe/Paris')).toEqual({ date: '2026-12-31', time: '23:30' });
+    expect(localDateTime(new Date('2026-12-31T23:30:00Z'), 'Europe/Paris')).toEqual({ date: '2027-01-01', time: '00:30' });
+    expect(localDateTime(new Date('2026-12-31T23:30:00Z'), 'Not/AZone')).toEqual({ date: '2026-12-31', time: '23:30' });
+  });
+
+  it('switches the lamps on after sunset and off by day, unless lampsOn is given', () => {
+    const dusk = resolveLighting(scene, 'auto', { now: new Date('2026-12-21T16:45:00Z') }); // 17:45 in Paris, after the winter sunset
+    expect(dusk.time).toBe('17:45');
+    expect(lampsOn(dusk)).toBe(true);
+    expect(dusk.sunEnabled).toBe(true); // the sky is still twilight: the sun is below the horizon, not switched off
+    const winterNoon = resolveLighting(scene, 'auto', { now: new Date('2026-12-21T11:00:00Z') });
+    expect(lampsOff(winterNoon)).toBe(true);
+    const forcedOn = resolveLighting(scene, { live: true, lampsOn: true }, { now: new Date('2026-07-01T10:30:00Z') });
+    expect(forcedOn.time).toBe('12:30');
+    expect(lampsOn(forcedOn)).toBe(true);
+    const forcedOff = resolveLighting(scene, { live: true, lampsOn: false }, { now: new Date('2026-12-21T16:45:00Z') });
+    expect(lampsOff(forcedOff)).toBe(true);
+  });
+
+  it('keeps one lighting through the deep night, so the clock tick redraws nothing', () => {
+    const a = resolveLighting(scene, 'auto', { now: new Date('2026-12-21T21:10:00Z') }); // 22:10
+    const b = resolveLighting(scene, 'auto', { now: new Date('2026-12-21T21:11:00Z') });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const day1 = resolveLighting(scene, 'auto', { now: new Date('2026-12-21T11:00:00Z') });
+    const day2 = resolveLighting(scene, 'auto', { now: new Date('2026-12-21T11:01:00Z') });
+    expect(JSON.stringify(day1)).not.toBe(JSON.stringify(day2));
+  });
+
+  it('uses the site override: the same instant is dusk in Paris and morning in Los Angeles', () => {
+    const now = new Date('2026-12-21T16:45:00Z');
+    const la = readSite({ latitude: 34.05, longitude: -118.24, northAngle: 0, timezone: 'America/Los_Angeles' });
+    expect(la.ok).toBe(true);
+    if (!la.ok) return;
+    const paris = resolveLighting(scene, 'auto', { now });
+    const noonLa = resolveLighting({ ...scene, site: la.site }, 'auto', { now });
+    expect(paris.time).toBe('17:45');
+    expect(lampsOn(paris)).toBe(true);
+    expect(noonLa.time).toBe('08:45');
+    expect(lampsOff(noonLa)).toBe(true);
+  });
+
+  it('shows the context only when there is one, and knows what is live', () => {
+    expect(resolveLighting(scene, 'day').showContext).toBe(false);
+    expect(resolveLighting(scene, 'day', { hasContext: true }).showContext).toBe(true);
+    expect(resolveLighting(scene, 'auto', { hasContext: true }).showContext).toBe(true);
+    expect(isLiveLighting('auto')).toBe(true);
+    expect(isLiveLighting({ live: true })).toBe(true);
+    expect(isLiveLighting('night')).toBe(false);
+    expect(isLiveLighting({ date: '2026-01-01' })).toBe(false);
+    expect(parseLightingAttribute('auto')).toBe('auto');
+    expect(parseLightingAttribute('{"live":true,"lampsOn":true}')).toEqual({ live: true, lampsOn: true });
+  });
+
+  it('looks again at the start of the next minute', () => {
+    expect(msToNextMinute(60_000 * 10 + 15_000)).toBe(45_050);
+    expect(msToNextMinute(60_000 * 10)).toBe(60_050);
+  });
+});
+
+describe('site and context inputs', () => {
+  it('validates the site override with the Site schema', () => {
+    expect(readSite({ latitude: 48.85, longitude: 2.35, timezone: 'Europe/Paris' }).ok).toBe(true);
+    const bad = readSite({ latitude: 120, longitude: 2.35 });
+    expect(bad.ok === false && bad.error).toMatch(/latitude/);
+    expect(readSite({ latitude: 1, longitude: 1, timezone: 'Mars/Base' }).ok).toBe(false);
+  });
+  it('validates the context, as an object or as JSON text', () => {
+    expect(readContext(context).ok).toBe(true);
+    expect(readContext(JSON.stringify(context)).ok).toBe(true);
+    expect(readContext('{ nope').ok).toBe(false);
+    const wrong = readContext({ version: 1 });
+    expect(wrong.ok === false && wrong.error).toMatch(/site context is not valid/);
   });
 });

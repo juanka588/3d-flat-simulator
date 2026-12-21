@@ -6,6 +6,8 @@
 export const ELEMENT_CSS = `
 :host { display: block; position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; outline: none; contain: layout paint; }
 .stage { position: absolute; inset: 0; }
+/* The keyboard goes to the viewer only while it has the focus (see key-policy.ts): the ring says so. */
+:host(:focus)::after { content: ''; position: absolute; inset: 0; box-sizing: border-box; border: 2px solid #3d8bfd; border-radius: inherit; pointer-events: none; z-index: 20; }
 .viewer, .viewer canvas { touch-action: none !important; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .viewer { position: absolute; inset: 0; isolation: isolate; }
 .viewer canvas { display: block; outline: none; }

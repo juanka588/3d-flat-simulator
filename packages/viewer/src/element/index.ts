@@ -5,8 +5,8 @@
 import { FlatViewerElement } from './FlatViewerElement';
 
 export { FlatViewerElement } from './FlatViewerElement';
-export type { FlatCameraState, FlatErrorDetail, FlatViewerEventMap, FlatViewerQuality, FlatViewerView } from './FlatViewerElement';
-export type { FlatSelectDetail, LightingPreset, LightingSpec, LiveState } from '../embed';
+export type { FlatCameraState, FlatErrorDetail, FlatHoverDetail, FlatViewerEventMap, FlatViewerQuality, FlatViewerView } from './FlatViewerElement';
+export type { FlatSelectDetail, LightingPreset, LightingSpec, LiveState, Site, SiteContext } from '../embed';
 
 let claimed = false;
 
@@ -30,6 +30,7 @@ declare global {
   }
   interface HTMLElementEventMap {
     'flat-select': import('./FlatViewerElement').FlatViewerEventMap['flat-select'];
+    'flat-hover': import('./FlatViewerElement').FlatViewerEventMap['flat-hover'];
     'flat-ready': import('./FlatViewerElement').FlatViewerEventMap['flat-ready'];
     'flat-error': import('./FlatViewerElement').FlatViewerEventMap['flat-error'];
     'flat-view': import('./FlatViewerElement').FlatViewerEventMap['flat-view'];

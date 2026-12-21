@@ -8,7 +8,7 @@
 //      no failed request. Screenshot: .tmp/consumer-smoke/charme.png.
 //   6. the same build has a page that is not React at all (`element.html`, P14): `<flat-viewer lighting="evening">` from
 //      `@flat/viewer/element`. It must render, light the windowless rooms (WC, SDB) by their lamps, fire `flat-select` on a click on
-//      an item, move the camera on `flyTo`, leave the page's keys alone and show a readable error for a bad scene; and the
+//      an item, move the camera on `flyTo`, leave the page's keys alone (and keep its own from the page's shortcuts) and show a readable error for a bad scene; and the
 //      Home-Assistant-style card (`ha-card.html`) must drive the lamps from a mocked `hass.states`.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -157,12 +157,40 @@ async function elementChecks(browser, base, work, problems) {
       target.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true, composed: true }));
       return e.defaultPrevented;
     };
+    // What a host page with global shortcuts (Home Assistant: e, c, a, m, /) hears.
+    let pageHeard = 0;
+    const listener = () => pageHeard++;
+    document.addEventListener('keydown', listener);
     const input = document.body.appendChild(document.createElement('input'));
     const out = { body: press(document.body), input: press(input), element: press(window.__element.el) };
+    const heardFromBody = pageHeard;
+    pageHeard = 0;
+    for (const key of ['e', 'c', 'a', 'm', '/']) window.__element.el.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === '/' ? 'Slash' : `Key${key.toUpperCase()}`, bubbles: true, composed: true }));
+    out.shortcutsReachedPage = pageHeard;
+    out.pageHeardUnfocused = heardFromBody;
+    document.removeEventListener('keydown', listener);
     input.remove();
     return out;
   });
   check(!keys.body && !keys.input && keys.element, `camera keys are taken only when aimed at the element (${JSON.stringify(keys)})`);
+  check(keys.shortcutsReachedPage === 0 && keys.pageHeardUnfocused >= 1, `keys aimed at the element do not reach the page's shortcuts, other keys do (${JSON.stringify(keys)})`);
+
+  // 5b. the real-world lighting and the site: auto, a site override and a context are accepted without an error.
+  const errorsBefore = await page.evaluate(() => window.__element.events.filter((e) => e.type === 'flat-error').length);
+  await page.evaluate(() => {
+    const el = window.__element.el;
+    el.site = { latitude: 48.78, longitude: 2.3, northAngle: 355.5, timezone: 'Europe/Paris' };
+    el.lighting = 'auto';
+    el.context = { version: 1, source: 'smoke', origin: { latitude: 48.78, longitude: 2.3 }, northAngle: 355.5, buildings: [] };
+  });
+  await page.waitForTimeout(500);
+  const props = await page.evaluate(() => ({ errors: window.__element.events.filter((e) => e.type === 'flat-error').length, lighting: window.__element.el.lighting, site: window.__element.el.site?.timezone, context: window.__element.el.context?.source }));
+  check(props.errors === errorsBefore && props.lighting === 'auto' && props.site === 'Europe/Paris' && props.context === 'smoke', `lighting auto, site and context are accepted (${JSON.stringify(props)})`);
+  await page.evaluate(() => {
+    window.__element.el.lighting = 'evening';
+    window.__element.el.context = null;
+    window.__element.el.site = null;
+  });
 
   // 6. a bad scene gives a readable error state and a flat-error event.
   await page.route('**/bad-scene.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"version":1,"name":"x"}' }));

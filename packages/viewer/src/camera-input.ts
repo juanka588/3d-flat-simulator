@@ -157,13 +157,16 @@ export function layoutFromMap(map: { get(code: string): string | undefined } | n
  * Listens for the camera keys on the window and keeps `held` (KeyboardEvent.code values) in step. Keys aimed at form
  * controls do not count (`accepts`), releases are never filtered, and anything held is dropped when focus is lost.
  * `arrowsFree` says whether the arrows may drive the camera right now (not while they nudge a selected item).
- * Returns a disposer.
+ * `target` is where the keys are heard: the window (default, the app) or an element that has the focus (an embed, which must not
+ * listen page-wide and which stops the keys from reaching the page, see `key-policy.ts`). Returns a disposer.
  */
 export function attachCameraKeys(
   held: Set<string>,
-  opts: { accepts: (target: EventTarget | null) => boolean; arrowsFree: () => boolean; wake: () => void },
+  opts: { accepts: (target: EventTarget | null) => boolean; arrowsFree: () => boolean; wake: () => void; target?: EventTarget },
 ): () => void {
-  const down = (e: KeyboardEvent) => {
+  const at: EventTarget = opts.target ?? window;
+  const down = (ev: Event) => {
+    const e = ev as KeyboardEvent;
     if (e.metaKey || e.code.startsWith('Meta')) {
       held.clear();
       return;
@@ -174,7 +177,8 @@ export function attachCameraKeys(
     held.add(e.code);
     opts.wake();
   };
-  const up = (e: KeyboardEvent) => {
+  const up = (ev: Event) => {
+    const e = ev as KeyboardEvent;
     if (e.metaKey || e.code.startsWith('Meta')) held.clear();
     else held.delete(e.code);
   };
@@ -182,14 +186,14 @@ export function attachCameraKeys(
   const hidden = () => {
     if (document.visibilityState === 'hidden') held.clear();
   };
-  window.addEventListener('keydown', down);
-  window.addEventListener('keyup', up);
-  window.addEventListener('blur', clear);
+  at.addEventListener('keydown', down);
+  at.addEventListener('keyup', up);
+  at.addEventListener('blur', clear);
   document.addEventListener('visibilitychange', hidden);
   return () => {
-    window.removeEventListener('keydown', down);
-    window.removeEventListener('keyup', up);
-    window.removeEventListener('blur', clear);
+    at.removeEventListener('keydown', down);
+    at.removeEventListener('keyup', up);
+    at.removeEventListener('blur', clear);
     document.removeEventListener('visibilitychange', hidden);
     held.clear();
   };

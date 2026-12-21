@@ -387,8 +387,8 @@
       "bedroom"
     ],
     "nativeDims": {
-      "w": 1.993,
-      "d": 2.137,
+      "w": 2.137,
+      "d": 1.993,
       "h": 0.858
     },
     "anchor": [
@@ -404,13 +404,13 @@
     "sourceId": "d3aeb724e09c44af96ef09cd20885220",
     "sourceUrl": "https://sketchfab.com/3d-models/dark-modern-bed-d3aeb724e09c44af96ef09cd20885220",
     "author": "Ren Viro Store",
-    "sha256": "268b7db193403195065d3530d58c661a1d6ce6b1be1f7eaa8ea18bc53e45cf33",
-    "bytes": 432636,
+    "sha256": "7ca9512b57975dd3551e4e9dd18341c2fb1f5be80dac2046eb822b45fb8e1f26",
+    "bytes": 432692,
     "triangles": 21526,
     "materials": 1,
     "textureMax": 1024,
     "normalisation": {
-      "sourceFront": "-x",
+      "sourceFront": "+z",
       "unitScale": 0.001,
       "sourcePivot": [
         26.323,

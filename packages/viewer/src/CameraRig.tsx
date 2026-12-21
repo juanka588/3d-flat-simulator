@@ -68,6 +68,7 @@ export function CameraRig({
   onUserCamera,
   isManualClock = false,
   acceptsKey = alwaysAccepts,
+  keyTarget,
   itemOwnsArrows: itemOwnsArrowsProp = false,
 }: {
   scene: Scene;
@@ -84,6 +85,8 @@ export function CameraRig({
   isManualClock?: boolean;
   /** Whether a key aimed at this element drives the camera (false for form fields and the like). */
   acceptsKey?: (target: EventTarget | null) => boolean;
+  /** Where the camera keys are heard (default: the window). An embed passes its focused host element. */
+  keyTarget?: EventTarget;
   /** An item is selected in an editable view: it keeps the arrow keys (for nudging) and the camera does not pan. */
   itemOwnsArrows?: boolean;
 }) {
@@ -210,13 +213,13 @@ export function CameraRig({
   });
   const itemOwnsArrows = () => arrowsOwned.current;
   useEffect(() => {
-    const detach = attachCameraKeys(held.current, { accepts: (t) => keyFilter.current(t), arrowsFree: () => !itemOwnsArrows(), wake: invalidate });
+    const detach = attachCameraKeys(held.current, { accepts: (t) => keyFilter.current(t), arrowsFree: () => !itemOwnsArrows(), wake: invalidate, ...(keyTarget ? { target: keyTarget } : {}) });
     const stopPad = watchGamepad(invalidate);
     return () => {
       detach();
       stopPad();
     };
-  }, [invalidate]);
+  }, [invalidate, keyTarget]);
   const advance = useCallback(
     (state: RootStateLike, delta: number) => {
       const controls = state.controls as OrbitControlsLike | null;

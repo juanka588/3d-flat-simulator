@@ -1,4 +1,4 @@
-import { DEFAULT_LIGHTING, applyPreset, fitOrbit, footprintOf, frontOf, itemDims, openingFrame, parseScene, roomOverviewPose, topPose, walkPoseInRoom, wallLength } from '@flat/scene';
+import { DEFAULT_LIGHTING, Site, SiteContext, applyPreset, fitOrbit, footprintOf, frontOf, itemDims, openingFrame, parseScene, roomOverviewPose, sunAt, topPose, walkPoseInRoom, wallLength } from '@flat/scene';
 import type { Box3, CameraPose, LightingView, Scene } from '@flat/scene';
 import type { Selection, ViewMode } from './view-types';
 import { zoneSelectionId } from './selection';
@@ -10,6 +10,7 @@ import { zoneSelectionId } from './selection';
  */
 
 export type { CameraPose, Scene } from '@flat/scene';
+export type { Site, SiteContext } from '@flat/scene';
 export type { LiveState } from '@flat/scene/live';
 
 /** Parses a scene from a JSON string or an already-parsed object; the error is one readable line. */
@@ -30,16 +31,25 @@ export function readScene(input: unknown): { ok: true; scene: Scene } | { ok: fa
 // ---- lighting ---------------------------------------------------------------------------------------
 
 export type LightingPreset = 'day' | 'evening' | 'night';
-/** A preset, or a date, a time and whether the lamps are on (no `time`: 12:00 with lamps off, 20:00 with lamps on). */
-export type LightingSpec = LightingPreset | { date?: string; time?: string; lampsOn?: boolean };
+/**
+ * A preset; `'auto'` (live: now at the flat's site and time zone, lamps on after sunset); or a date, a time and whether the lamps are on
+ * (no `time`: 12:00 with lamps off, 20:00 with lamps on). `live: true` makes the object form follow the clock for the parts it leaves out
+ * (`{ live: true, lampsOn: true }`: now, lamps always on), which is what `'auto'` is.
+ */
+export type LightingSpec = LightingPreset | 'auto' | { date?: string; time?: string; lampsOn?: boolean; live?: boolean };
 
 const isPreset = (v: unknown): v is LightingPreset => v === 'day' || v === 'evening' || v === 'night';
 
-/** Reads the `lighting` attribute: a preset name, or a JSON object of a `LightingSpec`. Anything else is `undefined`. */
+/** Whether the lighting follows the clock (`'auto'`, or the object form with `live: true`). */
+export function isLiveLighting(spec: LightingSpec): boolean {
+  return spec === 'auto' || (typeof spec === 'object' && spec.live === true);
+}
+
+/** Reads the `lighting` attribute: a preset name, `auto`, or a JSON object of a `LightingSpec`. Anything else is `undefined`. */
 export function parseLightingAttribute(text: string | null): LightingSpec | undefined {
   if (text === null) return undefined;
   const t = text.trim();
-  if (isPreset(t)) return t;
+  if (isPreset(t) || t === 'auto') return t;
   if (!t.startsWith('{')) return undefined;
   try {
     const v: unknown = JSON.parse(t);
@@ -49,18 +59,93 @@ export function parseLightingAttribute(text: string | null): LightingSpec | unde
   }
 }
 
+/** Local `YYYY-MM-DD` and `HH:mm` of an instant in an IANA time zone (UTC for one the runtime does not know). */
+export function localDateTime(instant: Date, timeZone: string): { date: string; time: string } {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(instant);
+  } catch {
+    return localDateTime(instant, 'UTC');
+  }
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour') === '24' ? '00' : get('hour')}:${get('minute')}` };
+}
+
+/** Below this sun altitude (nautical twilight over) the sky no longer changes: a live night keeps one lighting instead of rebaking every minute. */
+const DEEP_NIGHT_DEG = -12;
+
+export interface ResolveOptions {
+  /** The instant a live lighting (`'auto'`) is for. Default: now. */
+  now?: Date;
+  /** A site context (neighbouring buildings) is loaded: they are drawn, and shade the flat. */
+  hasContext?: boolean;
+}
+
 /**
  * The lighting view for a spec: `day` (noon, sun, lamps off), `evening` (20:00 on the winter solstice, every lamp on, so rooms
- * without a window are lit by their lamps) or `night` (23:00, no sun, every lamp on). Lamps of the scene's `liveState` are applied
- * on top by the viewer, so a bound light still follows its entity.
+ * without a window are lit by their lamps), `night` (23:00, no sun, every lamp on) or `auto` (the sun of the flat's real location
+ * and time zone now, every lamp on once the sun has set). Lamps of the scene's `liveState` are applied on top by the viewer, so a
+ * bound light still follows its entity. The context (neighbours) is shown when `options.hasContext`.
  */
-export function resolveLighting(scene: Scene, spec: LightingSpec = 'day'): LightingView {
-  const base: LightingView = { ...DEFAULT_LIGHTING, showContext: false };
+export function resolveLighting(scene: Scene, spec: LightingSpec = 'day', options: ResolveOptions = {}): LightingView {
+  const base: LightingView = { ...DEFAULT_LIGHTING, showContext: options.hasContext === true };
   if (isPreset(spec)) return applyPreset(base, spec, scene.site, scene.lights);
-  const lit = applyPreset(base, spec.lampsOn === true ? 'evening' : 'day', scene.site, scene.lights);
-  const date = typeof spec.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(spec.date) ? spec.date : lit.date;
-  const time = typeof spec.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(spec.time) ? spec.time : lit.time;
-  return { ...lit, date, time };
+  const live = isLiveLighting(spec);
+  const o = spec === 'auto' ? {} : spec;
+  let date = typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : undefined;
+  let time = typeof o.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(o.time) ? o.time : undefined;
+  let lampsOn = o.lampsOn;
+  if (live) {
+    const now = localDateTime(options.now ?? new Date(), scene.site.timezone);
+    date ??= now.date;
+    time ??= now.time;
+    if (lampsOn === undefined) {
+      try {
+        const sun = sunAt(scene.site, date, time);
+        lampsOn = !sun.isUp;
+        // Deep night: the same lighting all night, so the clock tick finds nothing to change (no probe rebake every minute).
+        if (sun.altitudeDeg < DEEP_NIGHT_DEG && sunAt(scene.site, date, '00:00').altitudeDeg < DEEP_NIGHT_DEG) time = '00:00';
+      } catch {
+        lampsOn = false;
+      }
+    }
+  }
+  const lit = applyPreset(base, lampsOn === true ? 'evening' : 'day', scene.site, scene.lights);
+  return { ...lit, date: date ?? lit.date, time: time ?? lit.time };
+}
+
+/** Milliseconds from `now` to the start of the next minute (plus a little), when a live lighting is looked at again. */
+export function msToNextMinute(now: number = Date.now()): number {
+  return 60_000 - (now % 60_000) + 50;
+}
+
+/** Sun altitude (degrees) at the site for a view, or null when it cannot be told (bad date, unknown zone). For readouts and tests. */
+export function sunAltitudeOf(scene: Scene, lighting: LightingView): number | null {
+  try {
+    return sunAt(scene.site, lighting.date, lighting.time).altitudeDeg;
+  } catch {
+    return null;
+  }
+}
+
+/** A `site` property value, validated: the parsed Site, or why not. */
+export function readSite(input: unknown): { ok: true; site: Site } | { ok: false; error: string } {
+  const r = Site.safeParse(input);
+  return r.success ? { ok: true, site: r.data } : { ok: false, error: `the site is not valid: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join('.') || 'site'}: ${i.message}`).join('; ')}` };
+}
+
+/** A `context` property value (an object or a JSON string), validated. */
+export function readContext(input: unknown): { ok: true; context: SiteContext } | { ok: false; error: string } {
+  let value = input;
+  if (typeof input === 'string') {
+    try {
+      value = JSON.parse(input);
+    } catch (e) {
+      return { ok: false, error: `the site context is not valid JSON: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  }
+  const r = SiteContext.safeParse(value);
+  return r.success ? { ok: true, context: r.data } : { ok: false, error: `the site context is not valid: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join('.') || 'context'}: ${i.message}`).join('; ')}` };
 }
 
 /**

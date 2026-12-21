@@ -17,6 +17,8 @@ import { StructuralOverlay } from './StructuralOverlay';
 import { PlanMeasures } from './PlanMeasures';
 import { ShellMesh, CLICK_DRAG_TOLERANCE_PX } from './ShellMesh';
 import { ItemsMesh, useItemModels } from './ItemsMesh';
+import { HoverPicker } from './Hover';
+import { dressedItems } from './dressing-policy';
 import { VIEWER_ELEMENT_ID, WalkControls } from './WalkControls';
 import { WalkOverlay } from './WalkOverlay';
 import { CameraHelp } from './ControlsHelp';
@@ -66,7 +68,8 @@ import { GlDebugOverlay, NoWebGl } from './GlDebugOverlay';
  * Events
  * - Selection: `view.selection` is the current selection; `onSelect(selection | null)` is the pick event (a click on a
  *   wall, floor zone, opening or item, with the hit point folded into the selection; `null` for a click on empty space).
- *   Picking is off in walk mode. There is no hover event yet.
+ *   Picking is off in walk mode. `onHover(selection | null)` (optional; passing it turns hover on): the entity under a mouse or pen pointer
+ *   changes (at most about 30 times a second); it gets a light tint and the cursor a pointer. Never on touch, never in walk mode.
  * - Camera: `onUserCamera` (the user moved it by hand: drop `view.camera`), `onExitWalk`, `onWalkEnd(placement)`, `onPersonChange(placement)`.
  * - Host plumbing: `onCreated` (r3f state), `onFrame` (per frame, used by the test hook).
  */
@@ -85,9 +88,13 @@ export interface FlatCanvasProps {
   isManualClock?: boolean;
   /** Whether a key aimed at this element drives the camera / walker (false for form fields and the like). Default: always. */
   acceptsKey?: (target: EventTarget | null) => boolean;
+  /** Where the camera keys are heard (default: the window). The `<flat-viewer>` element passes itself: it listens only while it has the focus. */
+  keyTarget?: EventTarget;
   /** Neighbouring buildings and ground (optional); shown when `view.lighting.showContext`. */
   context?: SiteContext | null;
   onSelect: (selection: Selection | null) => void;
+  /** The entity under the pointer changed (null: none). Providing it enables hover (tint, pointer cursor); see the module comment. */
+  onHover?: (selection: Selection | null) => void;
   /** Called when the user leaves walk mode (Esc / pointer-lock release). */
   onExitWalk?: () => void;
   /** Gives the host access to the r3f state (used by the test hook). */
@@ -105,7 +112,7 @@ export interface FlatCanvasProps {
 }
 
 /** The 3D viewer: a pure function of `Scene` + `ViewState`. All UI chrome lives outside it. */
-function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStructural = true, overlays, isManualClock = false, acceptsKey, context = null, onSelect, onExitWalk, onPersonChange, onWalkEnd, onCreated, onFrame, onUserCamera, viewport = null }: FlatCanvasProps) {
+function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStructural = true, overlays, isManualClock = false, acceptsKey, keyTarget, context = null, onSelect, onHover, onExitWalk, onPersonChange, onWalkEnd, onCreated, onFrame, onUserCamera, viewport = null }: FlatCanvasProps) {
   const needle = useRef<HTMLDivElement>(null);
   // Live lights ride on the lighting view's lamp overrides, so the Scene object (the key of every geometry cache) never changes.
   // The key is the overrides' content: a room or item state change leaves it, and so the lighting input, alone.
@@ -159,16 +166,16 @@ function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStru
           {(l) => <LightingRig scene={l.scene} lighting={l.lighting} context={l.context} viewMode={l.viewMode} buildingMode={l.buildingMode} />}
         </ViewerGuard>
         <ViewerGuard value={scene} source="shell">
-          {(sc) => <Shell scene={sc} view={view} highlight={highlight} onSelect={onSelect} />}
+          {(sc) => <Shell scene={sc} view={view} highlight={highlight} onSelect={onSelect} onHover={onHover} />}
         </ViewerGuard>
         {view.mode === 'top' && showStructural && <StructuralOverlay scene={scene} />}
         {view.mode === 'top' && view.showMeasures === true && <PlanMeasures scene={scene} selection={view.selection} />}
         {overlay && <LiveLayer scene={scene} overlay={overlay} highlight={highlight} />}
         {overlays}
         {view.mode === 'walk' ? (
-          <WalkControls key={`walk:${sceneKey(scene)}`} scene={scene} start={placement} onEnd={onWalkEnd} personHeightCm={view.personHeightCm} onExit={onExitWalk ?? noop} pose={view.camera?.mode === 'walk' ? view.camera : undefined} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} />
+          <WalkControls key={`walk:${sceneKey(scene)}`} scene={scene} start={placement} onEnd={onWalkEnd} personHeightCm={view.personHeightCm} onExit={onExitWalk ?? noop} pose={view.camera?.mode === 'walk' ? view.camera : undefined} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} keyTarget={keyTarget} />
         ) : (
-          <CameraRig key={`${view.mode}:${sceneKey(scene)}`} scene={scene} mode={view.mode} extraReach={contextReach(scene, view.lighting.showContext ? context : null)} framing={framing} pose={view.camera} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} itemOwnsArrows={arrowsBelongToItem(view.mode, view.selection)} />
+          <CameraRig key={`${view.mode}:${sceneKey(scene)}`} scene={scene} mode={view.mode} extraReach={contextReach(scene, view.lighting.showContext ? context : null)} framing={framing} pose={view.camera} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} keyTarget={keyTarget} itemOwnsArrows={arrowsBelongToItem(view.mode, view.selection)} />
         )}
         {view.showElectrical === true && <ElectricalMarkers scene={scene} />}
         {view.showPerson === true && view.mode !== 'walk' && (
@@ -231,7 +238,7 @@ function FrameReporter({ scene, view, onFrame }: { scene: Scene; view: ViewState
 /** Walk mode draws door leaves see-through (see DOOR_WALK_MATERIAL). */
 const WALK_SWAP = { [BUILTIN_MATERIALS.door]: DOOR_WALK_MATERIAL, [BUILTIN_MATERIALS.doorWhite]: DOOR_WHITE_WALK_MATERIAL, [BUILTIN_MATERIALS.handle]: HANDLE_WALK_MATERIAL } as const;
 
-function Shell({ scene, view, highlight, onSelect }: { scene: Scene; view: ViewState; highlight?: readonly string[]; onSelect: (s: Selection) => void }) {
+function Shell({ scene, view, highlight, onSelect, onHover }: { scene: Scene; view: ViewState; highlight?: readonly string[]; onSelect: (s: Selection) => void; onHover?: (s: Selection | null) => void }) {
   if (shouldInjectFault(scene.name)) throw new Error('injected viewer fault (test)');
   const baseShell = useMemo(() => shellFor(scene), [scene]);
   const gl = useThree((s) => s.gl);
@@ -245,10 +252,11 @@ function Shell({ scene, view, highlight, onSelect }: { scene: Scene; view: ViewS
         : {
             ...baseShell,
             // An item whose model failed is drawn from the generator the chain ended at (the item's own `mesh` is still "provider").
-            // The visual dressing (a mattress on a bed frame) is drawn for every item, also those drawn from a model.
+            // The visual dressing (a mattress on a bed frame) is drawn for every item that is a bare frame, also those drawn from a model
+            // (not from a library lookalike: that is a whole bed, see dressing-policy.ts).
             items: (() => {
               const drawn = scene.items.map((i) => (models.fallbacks.has(i.id) ? { ...i, mesh: models.fallbacks.get(i.id)! } : i));
-              return withElectricalDetails(buildItems({ items: drawn.filter((i) => !models.claimed.has(i.id)) }, { dressed: drawn }), scene);
+              return withElectricalDetails(buildItems({ items: drawn.filter((i) => !models.claimed.has(i.id)) }, { dressed: dressedItems(drawn, (id) => models.controller.state(id)) }), scene);
             })(),
           },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `claimed` is a new set per render; its content changes with `version`
@@ -361,6 +369,7 @@ function Shell({ scene, view, highlight, onSelect }: { scene: Scene; view: ViewS
       <ItemsMesh scene={scene} models={models} selectedId={selectedId} onSelect={pick} />
       {getPerfProfile().contactShadows && <ContactShadows scene={scene} itemMesh={shell.items} controller={models.controller} version={models.version} />}
       <ShellMesh name="glass" data={shell.glass} materials={materials} renderOrder={2} onSelect={pick} />
+      {!walk && onHover && <HoverPicker scene={scene} models={models} meshes={meshes} selection={view.selection} onHover={onHover} />}
       {selectedId && meshes.map((m, i) => <SelectionHighlight key={i} mesh={m} entityId={selectedId} zoneId={view.selection?.zoneId} />)}
       {highlight?.map((id) => meshes.map((m, i) => <SelectionHighlight key={`live:${id}:${i}`} mesh={m} entityId={id} />))}
       {view.highlight?.map((id) => meshes.map((m, i) => <SelectionHighlight key={`${id}:${i}`} mesh={m} entityId={id} flagged />))}

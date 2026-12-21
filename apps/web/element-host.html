@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- e2e host for <flat-viewer> (e2e/element.e2e.ts, e2e/element-lighting.e2e.ts): a plain page, no app. Dev server only; not part of the Pages build. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>flat-viewer host</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #222; }
+      #stage { position: absolute; left: 0; top: 0; width: 960px; height: 600px; }
+    </style>
+  </head>
+  <body>
+    <input id="outside" aria-label="outside field" style="position: absolute; left: 980px; top: 8px" />
+    <div id="stage"></div>
+    <script type="module" src="/src/element-host.ts"></script>
+  </body>
+</html>

@@ -180,18 +180,20 @@ export function ItemsMesh({ scene, models, selectedId, onSelect }: ItemsMeshProp
   );
 }
 
-/** Orange tint over the selected model item's box (the shell highlight only knows `buildItems` triangles). */
-function SelectionBox({ item, controller }: { item: Item; controller: ModelController<ModelTemplate> }) {
+const hoverTintMaterial = new MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.18, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+
+/** Orange tint over the selected model item's box (the shell highlight only knows `buildItems` triangles); `hover`: the lighter one. */
+export function SelectionBox({ item, controller, hover = false }: { item: Item; controller: ModelController<ModelTemplate>; hover?: boolean }) {
   const dims = controller.state(item.id)?.dims;
   if (!dims) return null;
   const grow = 1.01;
   return (
     <mesh
-      name="selection-highlight"
+      name={hover ? 'hover-highlight' : 'selection-highlight'}
       geometry={unitBox}
-      material={tintMaterial}
+      material={hover ? hoverTintMaterial : tintMaterial}
       raycast={() => null}
-      renderOrder={10}
+      renderOrder={hover ? 9 : 10}
       position={[item.position[0], item.elevation, item.position[1]]}
       rotation={[0, (item.rotation * Math.PI) / 180, 0]}
       scale={[dims.w * grow, dims.h * grow, dims.d * grow]}
