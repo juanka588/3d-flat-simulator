@@ -3,7 +3,7 @@ import type { Root } from 'react-dom/client';
 import type { RootState } from '@react-three/fiber';
 import { FlatCanvas } from '../FlatCanvas';
 import { configureViewer } from '../config';
-import { flyToPose, parseLightingAttribute, readScene, resolveLighting, selectDetail } from '../embed';
+import { flyToPose, parseLightingAttribute, readScene, resolveLighting, sameLightingBase, selectDetail } from '../embed';
 import type { CameraPose, FlatSelectDetail, LightingSpec, LiveState, Scene } from '../embed';
 import { setQualityOverride } from '../perf';
 import { selectionForId } from '../selection';
@@ -399,7 +399,7 @@ export class FlatViewerElement extends Base {
 
   #onFrame = (frame: { view: ViewState }): void => {
     if (this.#ready || !this.#scene) return;
-    if (frame.view.lighting === this.#lighting) {
+    if (this.#lighting && sameLightingBase(frame.view.lighting, this.#lighting)) {
       this.#ready = true;
       this.#emit('flat-ready', { scene: this.#scene.name });
     } else if (!this.#lightingOpen && this.#gateTimer === null) {

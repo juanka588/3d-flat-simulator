@@ -1,4 +1,4 @@
-import { DEFAULT_LIGHTING, applyPreset, fitOrbit, footprintOf, itemDims, openingFrame, parseScene, roomOverviewPose, topPose, walkPoseInRoom, wallLength } from '@flat/scene';
+import { DEFAULT_LIGHTING, applyPreset, fitOrbit, footprintOf, frontOf, itemDims, openingFrame, parseScene, roomOverviewPose, topPose, walkPoseInRoom, wallLength } from '@flat/scene';
 import type { Box3, CameraPose, LightingView, Scene } from '@flat/scene';
 import type { Selection, ViewMode } from './view-types';
 import { zoneSelectionId } from './selection';
@@ -63,6 +63,21 @@ export function resolveLighting(scene: Scene, spec: LightingSpec = 'day'): Light
   return { ...lit, date, time };
 }
 
+/**
+ * Whether a drawn frame used the requested lighting. The canvas copies the lighting object to lay the lamps of a `liveState` on top,
+ * so identity is not enough: a live state that arrives while the viewer starts must not keep `flat-ready` from firing. Equal when
+ * every field but `lamps` is equal.
+ */
+export function sameLightingBase(drawn: LightingView, wanted: LightingView): boolean {
+  if (drawn === wanted) return true;
+  const a = drawn as unknown as Record<string, unknown>;
+  const b = wanted as unknown as Record<string, unknown>;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  keys.delete('lamps');
+  for (const k of keys) if (a[k] !== b[k]) return false;
+  return true;
+}
+
 // ---- pick event ---------------------------------------------------------------------------------------
 
 /** What `flat-select` carries (and `selection` accepts as `id`). `kind` `room` is a floor click; `zone` a floor zone (`id` = `zone:<room>/<zone>`). */
@@ -96,6 +111,8 @@ export function selectDetail(selection: Selection | null): FlatSelectDetail | nu
 interface Focus {
   kind: 'room' | 'item' | 'light' | 'opening' | 'wall';
   roomId?: string;
+  /** Plan direction (unit) from which the thing is best seen: the front of an item, the room side of an opening. */
+  facing?: readonly [number, number];
   box: Box3;
 }
 
@@ -130,7 +147,7 @@ function focusOf(scene: Scene, id: string): Focus | null {
     const d = itemDims(item);
     const el = item.elevation ?? 0;
     const roomId = item.roomId ?? roomAt(scene, item.position[0], item.position[1]);
-    return { kind: 'item', ...(roomId ? { roomId } : {}), box: boxOfPlan(footprintOf(item.position, item.rotation, d), el, el + d.h) };
+    return { kind: 'item', ...(roomId ? { roomId } : {}), facing: frontOf(item.rotation), box: boxOfPlan(footprintOf(item.position, item.rotation, d), el, el + d.h) };
   }
   const light = scene.lights.find((l) => l.id === id);
   if (light) {
@@ -145,7 +162,7 @@ function focusOf(scene: Scene, id: string): Focus | null {
     const a: [number, number] = [frame.centre[0] - frame.dir[0] * half, frame.centre[1] - frame.dir[1] * half];
     const b: [number, number] = [frame.centre[0] + frame.dir[0] * half, frame.centre[1] + frame.dir[1] * half];
     const roomId = frame.leftRoom?.id ?? frame.rightRoom?.id;
-    return { kind: 'opening', ...(roomId ? { roomId } : {}), box: boxOfPlan([a, b], opening.sill, opening.sill + opening.height) };
+    return { kind: 'opening', ...(roomId ? { roomId } : {}), facing: [-frame.dir[1], frame.dir[0]], box: boxOfPlan([a, b], opening.sill, opening.sill + opening.height) };
   }
   const wall = scene.walls.find((w) => w.id === id);
   if (wall && wallLength(wall) > 0) return { kind: 'wall', box: boxOfPlan([wall.start, wall.end], 0, wall.height) };
@@ -188,5 +205,69 @@ export function flyToPose(scene: Scene, id: string, mode: ViewMode, aspect = 4 /
     return { mode: 'top', center: [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2], halfHeight: Math.min(200, Math.max(h / 2, w / 2 / a) * 1.1), rotationDeg: 0 };
   }
   if (focus.kind === 'room') return roomOverviewPose(scene, focus.roomId!, { aspect: a });
-  return fitOrbit(paddedBox(focus.box), { azimuthDeg: 135, elevationDeg: 45, fovDeg: 50, aspect: a, margin: 0.1 });
+  const box = paddedBox(focus.box);
+  return inRoomOrbit(scene, focus, box, a) ?? fitOrbit(box, { azimuthDeg: 135, elevationDeg: 45, fovDeg: 50, aspect: a, margin: 0.1 });
+}
+
+// ---- orbit framing inside the room ----------------------------------------------------------------
+
+/** Gap (metres) kept between the camera and the wall behind it. */
+const WALL_GAP_M = 0.35;
+/** A viewing side is good when the camera can stand at least this far (plan) from the thing before the wall behind it. */
+const GOOD_REACH_M = 1.6;
+const ORBIT_ELEVATIONS = [28, 38, 48, 58, 68, 78];
+
+/** Distance along `dir` from `from` to the first edge of `poly` (Infinity when the ray never leaves it). */
+export function rayExit(poly: readonly (readonly [number, number])[], from: readonly [number, number], dir: readonly [number, number]): number {
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[j]!;
+    const ex = poly[i]![0] - ax;
+    const ey = poly[i]![1] - ay;
+    const den = dir[0] * ey - dir[1] * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((ax - from[0]) * ey - (ay - from[1]) * ex) / den;
+    const u = ((ax - from[0]) * dir[1] - (ay - from[1]) * dir[0]) / den;
+    if (t > 1e-6 && u >= 0 && u <= 1 && t < best) best = t;
+  }
+  return best;
+}
+
+/**
+ * Orbit pose for a thing inside a room: the camera stands INSIDE that room on the side the thing faces (an item's front, the room side
+ * of an opening, else towards the middle of the room), looking at it from about 28 degrees up. The walls are opaque, so a camera that
+ * ends up outside the flat or behind a wall only shows the back of that wall; when the room is too small for that distance the
+ * camera climbs (steeper elevation, shorter plan distance) instead of leaving the room. Null when the thing has no room.
+ */
+function inRoomOrbit(scene: Scene, focus: Focus, box: Box3, aspect: number): CameraPose | null {
+  const room = focus.roomId ? scene.rooms.find((r) => r.id === focus.roomId) : undefined;
+  if (!room) return null;
+  const c: [number, number] = [(box.min[0] + box.max[0]) / 2, (box.min[2] + box.max[2]) / 2];
+  const mid: [number, number] = [room.polygon.reduce((s, p) => s + p[0], 0) / room.polygon.length, room.polygon.reduce((s, p) => s + p[1], 0) / room.polygon.length];
+  const towardMid: [number, number] = [mid[0] - c[0], mid[1] - c[1]];
+  const len = Math.hypot(towardMid[0], towardMid[1]);
+  const candidates: [number, number][] = [];
+  if (focus.facing) {
+    // An opening's normal has no sign: take the side of the room.
+    const flip = focus.kind === 'opening' && focus.facing[0] * towardMid[0] + focus.facing[1] * towardMid[1] < 0 ? -1 : 1;
+    candidates.push([flip * focus.facing[0], flip * focus.facing[1]]);
+  }
+  if (len > 0.3) candidates.push([towardMid[0] / len, towardMid[1] / len]);
+  if (candidates.length === 0) candidates.push([Math.SQRT1_2, Math.SQRT1_2]);
+  // The first side with room to stand; otherwise the one with the most.
+  let dir = candidates[0]!;
+  let reach = rayExit(room.polygon, c, dir);
+  for (const d of candidates) {
+    const r = rayExit(room.polygon, c, d);
+    if (r >= GOOD_REACH_M) { dir = d; reach = r; break; }
+    if (r > reach) { dir = d; reach = r; }
+  }
+  const allowed = Math.max(0.3, reach - WALL_GAP_M);
+  const azimuthDeg = (Math.atan2(dir[0], -dir[1]) * 180) / Math.PI;
+  let pose = fitOrbit(box, { azimuthDeg, elevationDeg: ORBIT_ELEVATIONS[0]!, fovDeg: 50, aspect, margin: 0.1 });
+  for (const el of ORBIT_ELEVATIONS) {
+    pose = fitOrbit(box, { azimuthDeg, elevationDeg: el, fovDeg: 50, aspect, margin: 0.1 });
+    if (pose.distance * Math.cos((el * Math.PI) / 180) <= allowed) break;
+  }
+  return pose;
 }
