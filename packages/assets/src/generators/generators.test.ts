@@ -79,17 +79,17 @@ function hash(mesh: MeshData): string {
 describe('generator registry', () => {
   it('registers the furniture generators, the TV, the fixed bathroom / kitchen ware and the CG4 curtains and pendant and the CG8 stand-ins in the process-wide registry', () => {
     expect(GENERATORS.list().map((g) => g.id)).toEqual(
-      ['basket', 'bathScreen', 'bathtub', 'bed', 'bookshelf', 'catTree', 'catWall', 'chair', 'cooktop', 'curtains', 'cushion', 'desk', 'frame', 'fridge', 'handBasin', 'island', 'kitchenBase', 'kitchenWall', 'lamp', 'mirror', 'nightstand', 'officeChair', 'ovenColumn', 'pendant', 'pipeRun', 'plant', 'radiator', 'rug', 'sideboard', 'slatPanel', 'sofa', 'table', 'throwBlanket', 'toilet', 'tv', 'tvUnit', 'vase', 'wallFitting', 'wallTiles', 'wardrobe', 'washbasin', 'washingMachine'],
+      ['basket', 'bathScreen', 'bathtub', 'bed', 'bookshelf', 'catTree', 'catWall', 'chair', 'cooktop', 'curtains', 'cushion', 'desk', 'frame', 'fridge', 'handBasin', 'island', 'kitchenBase', 'kitchenWall', 'lamp', 'mirror', 'nightstand', 'officeChair', 'ovenColumn', 'pendant', 'pipeRun', 'plant', 'radiator', 'robotVacuum', 'rug', 'sideboard', 'slatPanel', 'sofa', 'table', 'throwBlanket', 'toilet', 'tv', 'tvUnit', 'vase', 'wallFitting', 'wallTiles', 'wardrobe', 'washbasin', 'washingMachine'],
     );
-    expect(ALL_GENERATORS).toHaveLength(42);
+    expect(ALL_GENERATORS).toHaveLength(43);
   });
   it('registerGenerators is idempotent and fills any registry', () => {
     const r = createGeneratorRegistry();
     registerGenerators(r);
     registerGenerators(r);
-    expect(r.list()).toHaveLength(42);
+    expect(r.list()).toHaveLength(43);
     registerGenerators();
-    expect(GENERATORS.list()).toHaveLength(42);
+    expect(GENERATORS.list()).toHaveLength(43);
   });
   it('assertGeneratorsRegistered passes on the process-wide registry and names what is missing otherwise', () => {
     expect(() => assertGeneratorsRegistered()).not.toThrow();
@@ -199,6 +199,7 @@ describe('generator geometry snapshot (determinism across versions)', () => {
         "pipeRun": "5699ccaea7d9",
         "plant": "0c18a7add731",
         "radiator": "089f8ba653f6",
+        "robotVacuum": "29efffcf5519",
         "rug": "b42900d44133",
         "sideboard": "21e5c1283a52",
         "slatPanel": "2f3a539dcfe8",
@@ -221,6 +222,19 @@ describe('generator geometry snapshot (determinism across versions)', () => {
 
 describe('generator specifics', () => {
   const gen = (id: string) => GENERATORS.get(id)!;
+
+  it('robotVacuum: the Ecovacs T80 OMNI spec (robot 353 x 98 mm, station 338 x 459 x 500 mm) sets the dims; station and docked change the footprint', () => {
+    const g = gen('robotVacuum');
+    const dims = (raw: Record<string, unknown>) => g.describeParams(g.params.parse(raw)).dims;
+    expect(dims({})).toEqual({ w: 0.353, d: 0.459, h: 0.5 }); // robot a few mm wider than the station
+    expect(dims({ docked: false })).toEqual({ w: 0.338, d: 0.459, h: 0.5 });
+    expect(dims({ station: 'none' })).toEqual({ w: 0.353, d: 0.353, h: 0.098 });
+    expect(dims({ station: 'dock', docked: false }).d).toBeCloseTo(0.075, 6);
+    expect(hash(g.generate(g.params.parse({ finish: 'white' })))).not.toBe(hash(g.generate(g.params.parse({}))));
+    for (const station of ['omni', 'dock', 'none']) for (const docked of [true, false]) for (const finish of ['black', 'white']) expectSound(g, { station, docked, finish });
+    expectSound(g, { robotDiameter: 0.4, robotHeight: 0.12 });
+    expectSound(g, { robotDiameter: 0.25, robotHeight: 0.07 });
+  });
 
   it('wardrobe: hinged doors ask for swing clearance, sliding ones do not; door count changes the mesh', () => {
     const w = gen('wardrobe');

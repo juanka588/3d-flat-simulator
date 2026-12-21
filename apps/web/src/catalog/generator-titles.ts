@@ -13,6 +13,7 @@ const TITLES: Readonly<Record<string, string>> = {
   table: 'Table',
   chair: 'Chair',
   officeChair: 'Office chair',
+  robotVacuum: 'Robot vacuum',
   sofa: 'Sofa',
   desk: 'Desk',
   bed: 'Bed',
