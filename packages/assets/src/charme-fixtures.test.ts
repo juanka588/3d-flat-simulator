@@ -35,6 +35,7 @@ const FIXTURE_ITEMS: Record<string, { generator: string; room: string }> = {
   'placard-ch2': { generator: 'wardrobe', room: 'entree' },
   'kitchen-cooktop-cui': { generator: 'cooktop', room: 'sejour' },
   'kitchen-sink-tri': { generator: 'washbasin', room: 'sejour' },
+  'kitchen-dishwasher': { generator: 'kitchenBase', room: 'sejour' },
   'kitchen-fridge-f': { generator: 'fridge', room: 'sejour' },
   'kitchen-wall-est-1': { generator: 'kitchenWall', room: 'sejour' },
   'kitchen-wall-est-2': { generator: 'kitchenWall', room: 'sejour' },
@@ -271,18 +272,18 @@ describe('placard of Chambre 2: a closet in the wall, doors onto the Entrée', (
 });
 
 describe('kitchen (CUISINE), transcribed from the plan', () => {
-  it('lines up along the south wall, east to west: fridge, sink, induction hob, base unit, black end panel, oven column, larder column, none overlapping', () => {
-    const order = ['kitchen-sink-tri', 'kitchen-cooktop-cui', 'kitchen-base-west', 'kitchen-end-panel', 'kitchen-oven-column', 'kitchen-larder-column'];
+  it('lines up along the south wall, east to west: fridge, sink base, integrated dishwasher, induction hob over its drawers, pull-out, black end panel, oven column, larder column, none overlapping', () => {
+    const order = ['kitchen-sink-tri', 'kitchen-dishwasher', 'kitchen-cooktop-cui', 'kitchen-base-west', 'kitchen-end-panel', 'kitchen-oven-column', 'kitchen-larder-column'];
     const rs = order.map(rect);
     expect(rect('kitchen-fridge-f').minX).toBeGreaterThan(rs[0]!.maxX); // the fridge stands east of the run (left when facing the wall)
     for (let i = 0; i < rs.length - 1; i++) near(rs[i]!.minX, rs[i + 1]!.maxX); // each ends exactly where the next begins, no gap and no overlap
-    near(rs[5]!.minX, 0); // the larder reaches the west wall (balcony side)
+    near(rs[6]!.minX, 0); // the larder reaches the west wall (balcony side)
     for (const r of rs) near(r.maxY, 8.28);
     // the survey holds 3.145 m between the west wall and the column; the two tall columns take 1.2 m
-    expect(rs[0]!.maxX - rs[3]!.minX).toBeCloseTo(1.945, 9); // sink + hob + base unit + end panel: the run the survey can hold
+    expect(rs[0]!.maxX - rs[4]!.minX).toBeCloseTo(1.945, 9); // sink + dishwasher + hob + pull-out + end panel: the run the survey can hold (Ixina bases 150 + 3 x 600)
     // the base run is a worktop at 0.9; the wall run (units + niche) sits above, ending at the same x as the end panel
     const wall1 = rect('kitchen-wall-niche');
-    near(wall1.minX, rect('kitchen-end-panel').maxX);
+    expect(wall1.minX).toBeGreaterThanOrEqual(rect('kitchen-end-panel').minX); // the wall run starts at the column's east face (the open unit hangs over the pull-out)
     near(rect('kitchen-wall-est-1').minX, wall1.maxX);
     near(rect('kitchen-wall-est-2').maxX, rs[0]!.maxX);
     expect(item('kitchen-wall-niche').mesh).toMatchObject({ params: { niches: 4, finish: 'dark' } });
@@ -293,20 +294,23 @@ describe('kitchen (CUISINE), transcribed from the plan', () => {
     expect(penetration(rs[0]!.pts, wallRect('w-kitchen-column'))).toBeLessThan(1e-3);
   });
 
-  it('is one run along the south wall: cooktop CUI, then the sink with the TRI unit up to the 76 cm column by the niche wall (user)', () => {
-    const run = ['kitchen-cooktop-cui', 'kitchen-sink-tri'].map(rect);
+  it('is one run along the south wall: cooktop CUI, then the dishwasher and the sink base up to the 76 cm column by the niche wall (user: the dishwasher is west of the sink)', () => {
+    const run = ['kitchen-cooktop-cui', 'kitchen-dishwasher', 'kitchen-sink-tri'].map(rect);
     for (const r of run) {
       near(r.maxY, 8.28); // against the inner face of the south wall
       near(r.maxY - r.minY, 0.63); // RoomPlan base run 0.63 deep
     }
     near(run[0]!.maxX, run[1]!.minX);
+    near(run[1]!.maxX, run[2]!.minX);
     near(run[0]!.maxX - run[0]!.minX, 0.6);
+    near(run[1]!.maxX - run[1]!.minX, 0.6); // TGV60 façade
+    expect(item('kitchen-dishwasher').mesh).toMatchObject({ params: { doors: 1, drawers: 0, worktop: true } });
     const column = wallRect('w-kitchen-column');
-    near(run[1]!.maxX, Math.min(...column.map((p) => p[0]))); // the sink ends at the column (76.4 x 64 cm, surveyed)
+    near(run[2]!.maxX, Math.min(...column.map((p) => p[0]))); // the sink ends at the column (76.4 x 64 cm, surveyed)
     expect(wall('w-kitchen-column').structural).toBe(true);
-    near(run[1]!.maxX - run[1]!.minX, 0.9);
-    for (const id of ['kitchen-cooktop-cui', 'kitchen-sink-tri']) expect(item(id).dims!.h).toBeGreaterThanOrEqual(0.9); // one continuous worktop level (the sink's dims also count its mixer tap)
-    for (const id of ['kitchen-cooktop-cui', 'kitchen-sink-tri']) expect(frontOf(item(id).rotation)[1]).toBeCloseTo(-1, 9); // fronts face north into the room
+    near(run[2]!.maxX - run[2]!.minX, 0.595, 1e-3); // SP60 sink base
+    for (const id of ['kitchen-cooktop-cui', 'kitchen-dishwasher', 'kitchen-sink-tri']) expect(item(id).dims!.h).toBeGreaterThanOrEqual(0.9); // one continuous worktop level (the sink's dims also count its mixer tap)
+    for (const id of ['kitchen-cooktop-cui', 'kitchen-dishwasher', 'kitchen-sink-tri']) expect(frontOf(item(id).rotation)[1]).toBeCloseTo(-1, 9); // fronts face north into the room
   });
 
   it('has the fridge F in the recess under the new partition, against the east (niche) wall, door opening west', () => {
@@ -473,13 +477,12 @@ describe('structural columns: kitchen, Chambre 1 and SDB', () => {
     near(b.maxY, y1);
   });
 
-  it('the kitchen column fills the box between the sink and the bathroom niche wall; the dishwasher and the third wall unit are gone', () => {
+  it('the kitchen column fills the box between the sink and the bathroom niche wall; the third wall unit is gone', () => {
     const b = box('w-kitchen-column');
     near(b.maxX - b.minX, 0.764);
     near(b.maxY - b.minY, 0.64);
     near(b.minX, rect('kitchen-sink-tri').maxX); // flush against the sink
     near(b.maxX, wall('w-niche-west').start[0] - wall('w-niche-west').thickness / 2); // and against the niche wall's face (3.909)
-    expect(scene.items.find((i) => i.id === 'kitchen-dishwasher-lv')).toBeUndefined();
     expect(scene.items.find((i) => i.id === 'kitchen-wall-est-3')).toBeUndefined();
     for (const id of ['kitchen-cooktop-cui', 'kitchen-sink-tri']) expect(penetration(rect(id).pts, b.pts), id).toBeLessThan(1e-3);
   });
