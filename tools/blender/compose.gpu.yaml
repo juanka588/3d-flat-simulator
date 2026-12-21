@@ -1,0 +1,10 @@
+# Override: NVIDIA GPU for the headless runner (Cycles CUDA / OptiX). See README "GPU".
+services:
+  blender:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu, compute, utility, graphics]

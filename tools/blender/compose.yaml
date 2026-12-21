@@ -1,0 +1,50 @@
+# Blender for the product-modelling skill. Two independent services, both opt-in through profiles:
+#   docker compose -f tools/blender/compose.yaml --profile headless run --rm blender --python /repo/scripts/models/blender/run_model.py -- \
+#       /repo/scripts/models/blender/examples/generic_oven_60.py /out/oven --views front34
+#   docker compose -f tools/blender/compose.yaml --profile gui up            (web UI on http://127.0.0.1:3001)
+# GPU for the headless runner (NVIDIA, Docker Desktop + WSL2 or Linux with the NVIDIA Container Toolkit):
+#   docker compose -f tools/blender/compose.yaml -f tools/blender/compose.gpu.yaml --profile headless run --rm blender ...
+# Normally you do not call compose for jobs: `node scripts/models/blender/model.mjs render ... --docker` runs the same image.
+name: flat-blender
+
+services:
+  blender:
+    profiles: [headless]
+    build:
+      context: .
+      platforms: [linux/amd64]
+    image: flat-blender:latest
+    platform: linux/amd64
+    init: true
+    network_mode: none          # scripts run arbitrary Python: no network
+    read_only: true
+    tmpfs:
+      - /tmp:exec,mode=1777
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../..:/repo:ro          # model scripts and the harness
+      - ${BLENDER_OUT:-../../.tmp/blender}:/out   # renders, GLB, stats.json
+
+  blender-gui:
+    # Optional interactive Blender in the browser (KasmVNC). Third-party image, pinned. Not used by the skill.
+    # Caveat (image docs): a GPU is only used by the desktop workspace (viewport), NOT for rendering.
+    profiles: [gui]
+    image: lscr.io/linuxserver/blender:5.3.1
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - seccomp:unconfined       # required by the image's Chromium-based desktop on some hosts; drop it if it starts without
+    shm_size: 1gb
+    ports:
+      - "${BLENDER_GUI_PUBLISH:-127.0.0.1}:${BLENDER_GUI_PORT:-3001}:3001"   # https; 3000 (http) is not published
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - gui-config:/config
+      - ../../.tmp/blender-gui:/config/work
+
+volumes:
+  gui-config:

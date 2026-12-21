@@ -49,3 +49,10 @@ tsconfig.dts.generated.json
 
 # Personal invoices / manuals for the home twin (never commit)
 /bills/
+
+# Blender product modelling (.claude/skills/model-product): personal models live under apps/server/local-assets/personal-models/ (ignored above);
+# .blend saves and their backups are scratch
+*.blend
+*.blend1
+__pycache__/
+*.pyc

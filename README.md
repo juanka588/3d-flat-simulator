@@ -87,6 +87,10 @@ Options: `--queries file` (your own list: one query per line, `query | category`
 
 Provider authors: see [`apps/server/src/providers/README.md`](apps/server/src/providers/README.md). Furnishing with an assistant: `npx pnpm@10 mcp:demo:furnish` (see [`apps/mcp/README.md`](apps/mcp/README.md)).
 
+## Model a product in Blender (personal use)
+
+`pnpm models:blender render|sheet|normalise|where` drives a headless Blender (5.2 LTS: `$BLENDER`, `/Applications/Blender.app`, `blender` on PATH, or `--docker` with the image from `tools/blender/`) that turns exact dimensions plus 1-3 photos into a clean low-poly GLB, with a photo-vs-render sheet, acceptance gates (dims within 1.5 mm, no floating parts, 30k triangles, 2 MB) and normalisation to the repo's GLB conventions. The Claude Code skill `.claude/skills/model-product` wraps the workflow; the committed example is a generic, logo-free 60 cm oven (`scripts/models/blender/examples/`). Models derived from manufacturer photos are personal use: they stay under the gitignored `apps/server/local-assets/personal-models/` (denied by `check-no-retailer`), never in `apps/web/public/models*`. Wiring such models into the viewer is a follow-up. See `tools/blender/README.md` for Docker, Windows + WSL2 and GPU notes.
+
 ## Walk camera
 
 - **Eye height** = person height - 11 cm (the eyes sit below the top of the head): 1.55 m for the default 166 cm person. "Person height" (120-210 cm) is in the sidebar, applies live and is stored in localStorage (`flat.personHeightCm`); it is view state, not part of the Scene.

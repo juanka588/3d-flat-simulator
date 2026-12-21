@@ -50,6 +50,8 @@
     "**/*.mov",
     "**/*.HEIC",
     "**/*.MOV",
+    "**/*.blend",
+    "**/*.blend1",
     "**/.env",
     "**/.env.*",
     "**/.envrc",
@@ -69,6 +71,7 @@
     "apps/server/data",
     "apps/server/local-assets",
     "local-assets",
+    "personal-models",
     "captures"
   ],
   "denyContent": [
