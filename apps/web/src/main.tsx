@@ -12,20 +12,33 @@ import './styles.css';
 
 // Importing @flat/assets registers the generators in scene's registry (scene does not); fail loudly if that breaks.
 assertGeneratorsRegistered();
-installTestHook();
-installDayClock();
 
-const storage = createBrowserAdapter();
-// Restore the autosaved flat (or the default one, with a banner saying why), then start saving.
-await bootDocument(storage);
-installAutosave(storage);
-// Live sync with a scene server, only when one is configured (?server=) or, in dev, found.
-void startSync();
+// `/?live=demo`: the viewer alone with fake live states. It reads and writes no document: no boot, autosave, sync or undo.
+if (new URLSearchParams(window.location.search).get('live') === 'demo') {
+  const { LiveDemo } = await import('./live-demo/LiveDemo');
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <RootGuard>
+        <LiveDemo />
+      </RootGuard>
+    </StrictMode>,
+  );
+} else {
+  installTestHook();
+  installDayClock();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <RootGuard>
-      <App />
-    </RootGuard>
-  </StrictMode>,
-);
+  const storage = createBrowserAdapter();
+  // Restore the autosaved flat (or the default one, with a banner saying why), then start saving.
+  await bootDocument(storage);
+  installAutosave(storage);
+  // Live sync with a scene server, only when one is configured (?server=) or, in dev, found.
+  void startSync();
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <RootGuard>
+        <App />
+      </RootGuard>
+    </StrictMode>,
+  );
+}

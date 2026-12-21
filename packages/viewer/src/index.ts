@@ -15,7 +15,8 @@ export type { BuildingMode, Selection, ViewMode, ViewState } from './view-types'
 export { selectionForId, selectionForWallFace, wallRoomsAt, zoneSelectionId } from './selection';
 export type { WallFaceTarget } from './selection';
 export { adoptSceneIdentity, sceneKey } from './scene-identity';
-export { shellFor } from './shell-cache';
+export { shellBuildCount, shellFor } from './shell-cache';
+export type { LiveState } from '@flat/scene/live';
 
 // Walk mode.
 export { DEFAULT_PERSON_HEIGHT_CM, MAX_PERSON_HEIGHT_CM, MIN_PERSON_HEIGHT_CM, clampPersonHeightCm, eyeHeightM } from './walk-camera';

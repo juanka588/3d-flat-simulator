@@ -16,6 +16,7 @@ exports[`@flat/scene/live exports > exposes the same runtime names 1`] = `
   "LiveRoom",
   "LiveState",
   "LiveTone",
+  "LiveZone",
   "ROLES_BY_KIND",
   "applyLiveState",
   "liveLampOverrides",

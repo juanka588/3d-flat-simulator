@@ -30,13 +30,26 @@ export const LIVE_TONES = ['ok', 'info', 'warn', 'alert'] as const;
 export const LiveTone = z.enum(LIVE_TONES);
 export type LiveTone = z.infer<typeof LiveTone>;
 
-export const LiveRoom = z.strictObject({
+const roomFields = {
   /** Degrees Celsius. */
   temperature: z.number().min(-90).max(150).optional(),
   /** Relative humidity, percent. */
   humidity: z.number().min(0).max(100).optional(),
   occupancy: z.boolean().optional(),
   alerts: z.array(z.string().max(80)).max(16).optional(),
+};
+
+/** The readings of one floor zone of a room (an open-plan kitchen inside a living room). */
+export const LiveZone = z.strictObject(roomFields);
+export type LiveZone = z.infer<typeof LiveZone>;
+
+export const LiveRoom = z.strictObject({
+  ...roomFields,
+  /**
+   * Readings of floor zones of this room (`Room.floorZones[].id`), for areas that cover only part of it. A zone is drawn over
+   * the room's own tint, so the room entry describes the whole room and a zone entry overrides it where it applies.
+   */
+  zones: z.record(Id, LiveZone).optional(),
 });
 export type LiveRoom = z.infer<typeof LiveRoom>;
 
@@ -85,7 +98,7 @@ export const ROLES_BY_KIND: Readonly<Record<BindingKind, readonly BindingRole[]>
 /** One link: an opaque external id (the consumer's entity id) feeding one role of one scene entity. */
 export const BindingLink = z.strictObject({
   source: z.string().min(1).max(200),
-  target: z.strictObject({ kind: BindingKind, id: Id }),
+  target: z.strictObject({ kind: BindingKind, id: Id, /** Only for `room`: a floor zone id of that room, for a source that covers just that part of it. */ zone: Id.optional() }),
   role: BindingRole,
 });
 export type BindingLink = z.infer<typeof BindingLink>;

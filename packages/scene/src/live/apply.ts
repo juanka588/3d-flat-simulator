@@ -78,7 +78,14 @@ export function applyLiveState(scene: Scene, live: LiveState): { scene: Scene; o
   const openings = known(scene.openings);
   const electrical = known(scene.electrical);
   const lightIds = known(scene.lights);
-  for (const [id, v] of Object.entries(live.rooms ?? {})) if (rooms.has(id)) overlay.rooms[id] = v;
+  for (const [id, v] of Object.entries(live.rooms ?? {})) {
+    if (!rooms.has(id)) continue;
+    const zoneIds = new Set(scene.rooms.find((r) => r.id === id)?.floorZones?.map((z) => z.id));
+    const zones = Object.fromEntries(Object.entries(v.zones ?? {}).filter(([z]) => zoneIds.has(z)));
+    const own: LiveRoom = { ...v };
+    delete own.zones;
+    overlay.rooms[id] = Object.keys(zones).length > 0 ? { ...own, zones } : own;
+  }
   for (const [id, v] of Object.entries(live.items ?? {})) if (items.has(id)) overlay.items[id] = v;
   for (const [id, v] of Object.entries(live.openings ?? {})) if (openings.has(id)) overlay.openings[id] = typeof v.open === 'boolean' ? (v.open ? 1 : 0) : v.open;
   for (const [id, v] of Object.entries(live.electrical ?? {})) if (electrical.has(id)) overlay.electrical[id] = v;

@@ -34,6 +34,16 @@ describe('validateBindings', () => {
     const b = Bindings.parse({ version: 1, links: [link('light', 'l-sejour', 'switch'), link('room', 'sejour', 'temperature'), link('item', 'tv-sejour', 'state'), link('opening', 'door-entry', 'contact')] });
     expect(validateBindings(scene, b)).toEqual([]);
   });
+  it('lets a room target carry a floor zone, checked against the room', () => {
+    const ok = Bindings.parse({ version: 1, links: [{ source: 'a', target: { kind: 'room', id: 'sejour' }, role: 'temperature' }, { source: 'b', target: { kind: 'room', id: 'sejour', zone: 'cuisine' }, role: 'temperature' }] });
+    expect(validateBindings(scene, ok)).toEqual([]); // the room and its zone are different slots
+    const bad = Bindings.parse({ version: 1, links: [{ source: 'a', target: { kind: 'room', id: 'sejour', zone: 'nope' }, role: 'temperature' }, { source: 'b', target: { kind: 'light', id: 'l-sejour', zone: 'cuisine' }, role: 'switch' }, { source: 'c', target: { kind: 'room', id: 'sejour', zone: 'cuisine' }, role: 'humidity' }, { source: 'd', target: { kind: 'room', id: 'sejour', zone: 'cuisine' }, role: 'humidity' }] });
+    expect(validateBindings(scene, bad).map((i) => [i.code, i.path])).toEqual([
+      ['unknown-id', 'links[0].target.zone'],
+      ['bad-target', 'links[1].target.zone'],
+      ['duplicate', 'links[3]'],
+    ]);
+  });
   it('reports unknown ids, role mismatches and duplicates', () => {
     const b = Bindings.parse({ version: 1, links: [link('light', 'nope', 'switch'), link('light', 'l-sejour', 'temperature'), link('light', 'l-ch1', 'switch', 'a'), link('light', 'l-ch1', 'switch', 'b')] });
     expect(validateBindings(scene, b).map((i) => [i.code, i.path])).toEqual([
@@ -48,6 +58,16 @@ describe('validateLiveState', () => {
   it('reports ids the scene does not have', () => {
     const issues = validateLiveState(scene, { lights: { 'l-sejour': { on: true }, ghost: { on: true } }, rooms: { sejour: {}, nowhere: {} } });
     expect(issues.map((i) => i.path)).toEqual(['lights.ghost', 'rooms.nowhere']);
+  });
+});
+
+describe('zones in the live state', () => {
+  it('validates and filters zone ids', () => {
+    const state = LiveState.parse({ rooms: { sejour: { temperature: 20, zones: { cuisine: { temperature: 25 }, nope: { temperature: 1 } } } } });
+    expect(validateLiveState(scene, state).map((i) => i.path)).toEqual(['rooms.sejour.zones.nope']);
+    const { overlay } = applyLiveState(scene, state);
+    expect(overlay.rooms.sejour).toEqual({ temperature: 20, zones: { cuisine: { temperature: 25 } } });
+    expect(LiveState.safeParse({ rooms: { sejour: { zones: { cuisine: { zones: {} } } } } }).success).toBe(false);
   });
 });
 
