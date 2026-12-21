@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`@flat/scene/live exports > exposes the same runtime names 1`] = `
+[
+  "BINDING_KINDS",
+  "BINDING_ROLES",
+  "BindingKind",
+  "BindingLink",
+  "BindingRole",
+  "Bindings",
+  "LIVE_TONES",
+  "LiveElectrical",
+  "LiveItem",
+  "LiveLight",
+  "LiveOpening",
+  "LiveRoom",
+  "LiveState",
+  "LiveTone",
+  "LiveZone",
+  "ROLES_BY_KIND",
+  "applyLiveState",
+  "liveLampOverrides",
+  "validateBindings",
+  "validateLiveState",
+]
+`;

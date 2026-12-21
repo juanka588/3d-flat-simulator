@@ -35,6 +35,9 @@ import { ContactShadows } from './ContactShadows';
 import { LightingRig } from './LightingRig';
 import { computeLighting, resolveLamps, roomLampBounce } from './lighting';
 import { sceneKey } from './scene-identity';
+import { applyLiveState, liveLampOverrides } from '@flat/scene/live';
+import type { LiveState } from '@flat/scene/live';
+import { LiveLayer } from './LiveLayer';
 import { contextReach } from './sun-bounds';
 import type { Selection, ViewState } from './view-types';
 import { ViewerGuard } from './ViewerGuard';
@@ -51,6 +54,10 @@ import { GlDebugOverlay, NoWebGl } from './GlDebugOverlay';
  * - `scene`, `view`: what is drawn (`view.mode`, `view.selection`, lighting, camera pose, person). The viewer is a pure function of them.
  * - `context`: neighbouring buildings and ground, shown when `view.lighting.showContext`.
  * - `showStructural`: draw the structural/removable wall overlay in the top view (default true).
+ * - `liveState`: runtime device state keyed by scene ids (`@flat/scene/live`). Lights drive the lamps through the same photometry
+ *   (as view overrides: the Scene object, and so its walls/shell/models, is untouched); rooms get a heat tint and label, items a badge,
+ *   openings an open/closed label. A state change never rebuilds geometry or reloads a model. Unknown ids are ignored.
+ * - `highlight`: scene ids (items, walls, rooms, openings) to light up in orange, independent of the selection.
  * - `overlays`: React children rendered inside the `<Canvas>` (editor layers, markers); they may use r3f hooks.
  * - `viewport`: a forced render surface (CSS px + dpr) instead of filling the stage.
  * - `isManualClock`: the host steps time by hand (tests); camera and walker then move only when stepped.
@@ -68,6 +75,10 @@ export interface FlatCanvasProps {
   view: ViewState;
   /** Show the structural/removable wall overlay in the top view. Default true. */
   showStructural?: boolean;
+  /** Runtime state keyed by scene ids; see the module comment above. Optional: without it the viewer is exactly the design view. */
+  liveState?: LiveState;
+  /** Scene ids to highlight (orange), independent of `view.selection` and of the red plan-check `view.highlight`. */
+  highlight?: readonly string[];
   /** Extra scene content rendered inside the `<Canvas>` (editor layers such as placement or zone handles). */
   overlays?: ReactNode;
   /** The host steps time by hand (tests): camera and walker move only when stepped. */
@@ -94,8 +105,16 @@ export interface FlatCanvasProps {
 }
 
 /** The 3D viewer: a pure function of `Scene` + `ViewState`. All UI chrome lives outside it. */
-function FlatCanvasInner({ scene, view, showStructural = true, overlays, isManualClock = false, acceptsKey, context = null, onSelect, onExitWalk, onPersonChange, onWalkEnd, onCreated, onFrame, onUserCamera, viewport = null }: FlatCanvasProps) {
+function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStructural = true, overlays, isManualClock = false, acceptsKey, context = null, onSelect, onExitWalk, onPersonChange, onWalkEnd, onCreated, onFrame, onUserCamera, viewport = null }: FlatCanvasProps) {
   const needle = useRef<HTMLDivElement>(null);
+  // Live lights ride on the lighting view's lamp overrides, so the Scene object (the key of every geometry cache) never changes.
+  // The key is the overrides' content: a room or item state change leaves it, and so the lighting input, alone.
+  const lampKey = liveState ? JSON.stringify(liveLampOverrides(scene, liveState)) : '';
+  const view = useMemo<ViewState>(() => {
+    if (lampKey === '' || lampKey === '{}') return viewProp;
+    return { ...viewProp, lighting: { ...viewProp.lighting, lamps: { ...viewProp.lighting.lamps, ...(JSON.parse(lampKey) as ViewState['lighting']['lamps']) } } };
+  }, [viewProp, lampKey]);
+  const overlay = useMemo(() => (liveState ? applyLiveState(scene, liveState).overlay : null), [scene, liveState]);
   const downAt = useRef<[number, number]>([0, 0]);
 
   const setNeedle = useCallback((degrees: number) => {
@@ -140,10 +159,11 @@ function FlatCanvasInner({ scene, view, showStructural = true, overlays, isManua
           {(l) => <LightingRig scene={l.scene} lighting={l.lighting} context={l.context} viewMode={l.viewMode} buildingMode={l.buildingMode} />}
         </ViewerGuard>
         <ViewerGuard value={scene} source="shell">
-          {(sc) => <Shell scene={sc} view={view} onSelect={onSelect} />}
+          {(sc) => <Shell scene={sc} view={view} highlight={highlight} onSelect={onSelect} />}
         </ViewerGuard>
         {view.mode === 'top' && showStructural && <StructuralOverlay scene={scene} />}
         {view.mode === 'top' && view.showMeasures === true && <PlanMeasures scene={scene} selection={view.selection} />}
+        {overlay && <LiveLayer scene={scene} overlay={overlay} highlight={highlight} />}
         {overlays}
         {view.mode === 'walk' ? (
           <WalkControls key={`walk:${sceneKey(scene)}`} scene={scene} start={placement} onEnd={onWalkEnd} personHeightCm={view.personHeightCm} onExit={onExitWalk ?? noop} pose={view.camera?.mode === 'walk' ? view.camera : undefined} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} />
@@ -211,7 +231,7 @@ function FrameReporter({ scene, view, onFrame }: { scene: Scene; view: ViewState
 /** Walk mode draws door leaves see-through (see DOOR_WALK_MATERIAL). */
 const WALK_SWAP = { [BUILTIN_MATERIALS.door]: DOOR_WALK_MATERIAL, [BUILTIN_MATERIALS.doorWhite]: DOOR_WHITE_WALK_MATERIAL, [BUILTIN_MATERIALS.handle]: HANDLE_WALK_MATERIAL } as const;
 
-function Shell({ scene, view, onSelect }: { scene: Scene; view: ViewState; onSelect: (s: Selection) => void }) {
+function Shell({ scene, view, highlight, onSelect }: { scene: Scene; view: ViewState; highlight?: readonly string[]; onSelect: (s: Selection) => void }) {
   if (shouldInjectFault(scene.name)) throw new Error('injected viewer fault (test)');
   const baseShell = useMemo(() => shellFor(scene), [scene]);
   const gl = useThree((s) => s.gl);
@@ -342,6 +362,7 @@ function Shell({ scene, view, onSelect }: { scene: Scene; view: ViewState; onSel
       {getPerfProfile().contactShadows && <ContactShadows scene={scene} itemMesh={shell.items} controller={models.controller} version={models.version} />}
       <ShellMesh name="glass" data={shell.glass} materials={materials} renderOrder={2} onSelect={pick} />
       {selectedId && meshes.map((m, i) => <SelectionHighlight key={i} mesh={m} entityId={selectedId} zoneId={view.selection?.zoneId} />)}
+      {highlight?.map((id) => meshes.map((m, i) => <SelectionHighlight key={`live:${id}:${i}`} mesh={m} entityId={id} />))}
       {view.highlight?.map((id) => meshes.map((m, i) => <SelectionHighlight key={`${id}:${i}`} mesh={m} entityId={id} flagged />))}
     </group>
   );
