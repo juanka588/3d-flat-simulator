@@ -1397,6 +1397,9 @@ legend {
 .badge-local {
   background: #e4f3e6;
 }
+.badge-personal {
+  background: #e6e9fb;
+}
 .local-catalog {
   display: flex;
   flex-wrap: wrap;

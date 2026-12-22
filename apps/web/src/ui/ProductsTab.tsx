@@ -1,4 +1,5 @@
 import { summarizeProduct } from '@flat/assets';
+import { isLocalUrl } from '@flat/scene';
 import type { ProductRecord, ProductSummary, ProviderInfo } from '@flat/assets';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -347,7 +348,7 @@ export function ProductCard({ product, pasted = false, onDragStart }: { product:
         </span>
         <span className="badges">
           {product.has3d && (
-            <span className="badge badge-3d" title="The retailer has a 3D model of this product">
+            <span className="badge badge-3d" title={product.source === 'personal' ? 'Your own 3D model' : 'The retailer has a 3D model of this product'}>
               3D
             </span>
           )}
@@ -355,6 +356,11 @@ export function ProductCard({ product, pasted = false, onDragStart }: { product:
           {product.source === 'local' && (
             <span className="badge badge-local" data-testid="badge-local" title={`From your local catalogue${product.fetchedAt ? `, price read ${formatDate(product.fetchedAt)}` : ''}`}>
               local
+            </span>
+          )}
+          {product.source === 'personal' && (
+            <span className="badge badge-personal" data-testid="badge-personal" title="One of your own models (apps/server/local-assets/personal-models), on this machine only">
+              personal
             </span>
           )}
           {product.stale && (
@@ -365,7 +371,7 @@ export function ProductCard({ product, pasted = false, onDragStart }: { product:
           <button type="button" className="add-to-room" data-testid="add-to-room" disabled={!product.priceTtc} aria-label={`Add ${product.name} to the room`} title="Place it in the selected room (or the first room) at a spot the solver finds" onClick={addToRoomNow}>
             Add to room
           </button>
-          {record ? (
+          {product.source === 'personal' || (record && isLocalUrl(record.url)) ? null : record ? (
             <a href={record.url} target="_blank" rel="noopener noreferrer">
               Product page ↗
             </a>

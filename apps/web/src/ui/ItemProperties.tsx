@@ -1,4 +1,4 @@
-import { itemDims, itemMountOf, validateLayout } from '@flat/scene';
+import { isLocalUrl, itemDims, itemMountOf, validateLayout } from '@flat/scene';
 import type { Item, ProductSnapshot, Scene } from '@flat/scene';
 import type { ProductRecord } from '@flat/assets';
 import { useEffect, useId, useMemo, useState } from 'react';
@@ -302,7 +302,7 @@ export function ItemProperties({ scene, item }: { scene: Scene; item: Item }) {
           </dd>
         </div>
       </dl>
-      {p && (
+      {p && !isLocalUrl(p.url) && (
         <p>
           <a href={p.url} target="_blank" rel="noopener noreferrer" data-testid="item-link">
             Product page ↗
