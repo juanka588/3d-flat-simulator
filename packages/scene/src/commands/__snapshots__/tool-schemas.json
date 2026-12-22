@@ -1198,10 +1198,19 @@
                   "maxLength": 200
                 },
                 "url": {
-                  "type": "string",
-                  "maxLength": 2048,
-                  "format": "uri",
-                  "description": "Public product page (the buy link)."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "format": "uri"
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "pattern": "^local:personal\\/[a-z0-9][a-z0-9_-]{0,63}$"
+                    }
+                  ],
+                  "description": "Public product page (the buy link); \"local:personal/<id>\" for a personal model, which has no page."
                 },
                 "price": {
                   "type": "number",
@@ -2216,10 +2225,19 @@
               "maxLength": 200
             },
             "url": {
-              "type": "string",
-              "maxLength": 2048,
-              "format": "uri",
-              "description": "Public product page (the buy link)."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri"
+                },
+                {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "pattern": "^local:personal\\/[a-z0-9][a-z0-9_-]{0,63}$"
+                }
+              ],
+              "description": "Public product page (the buy link); \"local:personal/<id>\" for a personal model, which has no page."
             },
             "price": {
               "type": "number",
@@ -3844,10 +3862,19 @@
                       "maxLength": 200
                     },
                     "url": {
-                      "type": "string",
-                      "maxLength": 2048,
-                      "format": "uri",
-                      "description": "Public product page (the buy link)."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2048,
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 2048,
+                          "pattern": "^local:personal\\/[a-z0-9][a-z0-9_-]{0,63}$"
+                        }
+                      ],
+                      "description": "Public product page (the buy link); \"local:personal/<id>\" for a personal model, which has no page."
                     },
                     "price": {
                       "type": "number",
@@ -4849,10 +4876,19 @@
                   "maxLength": 200
                 },
                 "url": {
-                  "type": "string",
-                  "maxLength": 2048,
-                  "format": "uri",
-                  "description": "Public product page (the buy link)."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "format": "uri"
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "pattern": "^local:personal\\/[a-z0-9][a-z0-9_-]{0,63}$"
+                    }
+                  ],
+                  "description": "Public product page (the buy link); \"local:personal/<id>\" for a personal model, which has no page."
                 },
                 "price": {
                   "type": "number",

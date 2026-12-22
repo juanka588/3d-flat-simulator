@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Dims, HttpUrl, IsoDateTime, Lumens, PROVIDER_ID_RE, Price, ProductName, ProviderId, SKU_MAX, Sku, stripControlChars } from './primitives';
+import { Dims, IsoDateTime, Lumens, PROVIDER_ID_RE, Price, ProductName, ProductUrl, ProviderId, SKU_MAX, Sku, stripControlChars } from './primitives';
 
 /**
  * M5 product contracts (story M5.0). A PRODUCT is a real, purchasable thing sold by a provider
@@ -125,7 +125,8 @@ export const ProductSnapshot = z.strictObject({
   provider: ProviderId,
   sku: Sku,
   name: ProductName,
-  url: HttpUrl,
+  /** Shop page (`http(s)`), or `local:personal/<id>` for a personal model (see `LocalUrl`). */
+  url: ProductUrl,
   /** TTC price in `currency`. */
   price: Price,
   currency: Currency,

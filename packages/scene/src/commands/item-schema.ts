@@ -30,7 +30,7 @@ const ProductSnapshotD = ProductSnapshot.extend({
   provider: ProductSnapshot.shape.provider.describe('Provider id, e.g. "ikea-fr".'),
   sku: ProductSnapshot.shape.sku.describe('Provider article number.'),
   name: ProductSnapshot.shape.name.describe('Product name as listed by the provider.'),
-  url: ProductSnapshot.shape.url.describe('Public product page (the buy link).'),
+  url: ProductSnapshot.shape.url.describe('Public product page (the buy link); "local:personal/<id>" for a personal model, which has no page.'),
   price: ProductSnapshot.shape.price.describe('Shelf price including VAT (TTC) in `currency`, as returned by the server.'),
   currency: ProductSnapshot.shape.currency.describe('ISO 4217 currency code, e.g. "EUR".'),
   dims: ProductSnapshot.shape.dims.describe('Assembled outer dimensions in metres, as returned by the server.'),

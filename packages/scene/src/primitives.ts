@@ -91,6 +91,18 @@ export const HttpUrl = z
   .max(2048)
   .refine((u) => /^https?:\/\//i.test(u), 'expected an http(s) URL');
 
+/** Provider id of the user's own models (`apps/server/local-assets/personal-models/<id>/`): no shop, no network. */
+export const PERSONAL_PROVIDER_ID = 'personal';
+/**
+ * Internal link of a personal model, `local:personal/<id>`: a product of the `personal` provider has no web page, so its
+ * `url` (and `photoUrl`) is this reference instead of an `http(s)` URL. It is never opened, fetched or shown as a link.
+ */
+export const LocalUrl = z.string().max(2048).regex(/^local:personal\/[a-z0-9][a-z0-9_-]{0,63}$/, 'expected "local:personal/<id>"');
+/** The `url` of a product: a shop page (`http(s)`) or, for the `personal` provider only, a `local:personal/<id>` reference. */
+export const ProductUrl = z.union([HttpUrl, LocalUrl]);
+export const isLocalUrl = (url: string): boolean => url.startsWith('local:');
+export const personalUrl = (id: string): string => `local:${PERSONAL_PROVIDER_ID}/${id}`;
+
 /** A shelf price: non-negative, at most 1 000 000 (currency is stored next to it). */
 export const Price = z.number().min(0).max(1_000_000);
 /** Luminous flux of a lamp product, in lumens. */

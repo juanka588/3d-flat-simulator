@@ -26,7 +26,7 @@ export * from './mcp-types';
 export * from './camera-presets';
 export * from './describe';
 export * from './diff';
-export { Clearance, DIM_MAX_M, Dims, HttpUrl, IsoDateTime, ItemMount, PRODUCT_NAME_MAX, ProviderId, SKU_MAX, Sku } from './primitives';
+export { Clearance, DIM_MAX_M, Dims, HttpUrl, IsoDateTime, ItemMount, LocalUrl, PERSONAL_PROVIDER_ID, PRODUCT_NAME_MAX, ProductUrl, ProviderId, SKU_MAX, Sku, isLocalUrl, personalUrl } from './primitives';
 export * from './products';
 export * from './placement';
 export * from './bill-of-materials';

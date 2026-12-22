@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Currency, Dims, DimsSource, formatProductId, HttpUrl, IsoDateTime, ItemMount, ProductCategory, ProductId, ProductSnapshot, ProviderId, Sku } from '@flat/scene';
-import { Lumens, Price, ProductName } from '@flat/scene/primitives';
+import { Lumens, Price, ProductName, ProductUrl } from '@flat/scene/primitives';
 
 /** Weight of the assembled item, or of its packages (IKEA page data is per package). */
 export const WeightKind = z.enum(['assembled', 'package']);
@@ -27,8 +27,8 @@ export const ProductRecord = z.strictObject({
   provider: ProviderId,
   sku: Sku,
   name: ProductName,
-  /** Public product page (the buy link). */
-  url: HttpUrl,
+  /** Public product page (the buy link); `local:personal/<id>` for a personal model (no page). */
+  url: ProductUrl,
   price: Price,
   currency: Currency,
   /** True when `price` includes VAT (TTC). Budgets only count TTC prices. */
@@ -46,8 +46,8 @@ export const ProductRecord = z.strictObject({
   weightKind: WeightKind.optional(),
   /** Luminous flux of the bulb in lumens, for lamps, when the product page states it. Absent = unknown (a category default is used). */
   lumens: Lumens.optional(),
-  /** Product photo; shown by the UI, NEVER stored in a scene. */
-  photoUrl: HttpUrl.optional(),
+  /** Product photo; shown by the UI, NEVER stored in a scene. `local:personal/<id>` = the model's own thumbnail on this server. */
+  photoUrl: ProductUrl.optional(),
   /** Opaque server-side handle of the provider's 3D model (for `fetchModel`); never stored in a scene. */
   modelRef: z.string().min(1).max(512).optional(),
   /** When the record was fetched from the provider. */
@@ -63,8 +63,8 @@ export function productIdOf(p: Pick<ProductRecord, 'provider' | 'sku'>): Product
   return formatProductId(p);
 }
 
-/** `local` = served from the gitignored local catalogue built by `pnpm catalog:build`; `live` = read from the shop just now. */
-export const ProductSource = z.enum(['local', 'live']);
+/** `local` = served from the gitignored local catalogue built by `pnpm catalog:build`; `live` = read from the shop just now; `personal` = one of your own models (`apps/server/local-assets/personal-models/`). */
+export const ProductSource = z.enum(['local', 'live', 'personal']);
 export type ProductSource = z.infer<typeof ProductSource>;
 /** A local record older than this many days is flagged stale (the price may have changed). */
 export const LOCAL_STALE_DAYS = 30;
@@ -93,7 +93,7 @@ export const ProductSummary = z.strictObject({
   lumens: Lumens.optional(),
   /** The provider has a real 3D model (otherwise a lookalike / parametric shape at exact dims). */
   has3d: z.boolean(),
-  photoUrl: HttpUrl.optional(),
+  photoUrl: ProductUrl.optional(),
   personalUseOnly: z.boolean(),
   /** Where the record came from: the local catalogue (instant, offline) or a live provider request. Absent in older answers. */
   source: ProductSource.optional(),
