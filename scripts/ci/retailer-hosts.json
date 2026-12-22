@@ -75,6 +75,7 @@
     "captures"
   ],
   "denyContent": [
-    "flat-local-catalog"
+    "flat-local-catalog",
+    "flat-personal-model"
   ]
 }

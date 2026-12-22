@@ -151,6 +151,18 @@ describe('tracked files scan (synthetic leaks)', () => {
     const p = scanTracked(['apps/server/local-assets/personal-models/oven/model.glb', 'personal-models/a.txt', 'docs/x.blend', 'a/b.blend1', 'scripts/models/blender/examples/generic_oven_60.py'], cfg, () => undefined);
     expect([...new Set(p.map((x) => x.split(':')[0]))].sort()).toEqual(['a/b.blend1', 'apps/server/local-assets/personal-models/oven/model.glb', 'docs/x.blend', 'personal-models/a.txt']);
   });
+  it('flags every file of a personal model (model.glb, meta.json, thumb.webp) wherever it is staged or built', () => {
+    const files = ['apps/server/local-assets/personal-models/oven-60/model.glb', 'apps/server/local-assets/personal-models/oven-60/meta.json', 'apps/server/local-assets/personal-models/oven-60/thumb.webp', 'apps/web/public/oven/model.glb'];
+    expect(scanTracked(files, cfg, () => undefined).map((x) => x.split(':')[0])).toEqual(expect.arrayContaining(files));
+    const meta = JSON.stringify({ format: 'flat-personal-model', name: 'Oven', personalUseOnly: true });
+    // a copied meta.json is caught by its marker even outside a personal-models folder
+    expect(scanTracked(['apps/web/src/copied-meta.json'], cfg, () => meta)).toEqual(['apps/web/src/copied-meta.json: carries the local-only marker "flat-personal-model"']);
+    const glb = Buffer.concat([Buffer.from('glTF'), Buffer.from([2, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0x4a, 0x53, 0x4f, 0x4e])]);
+    const built = (extra) => { const d = mkdtempSync(join(tmpdir(), 'dist-pm-')); for (const [f, c] of Object.entries(extra)) { mkdirSync(join(d, f.split('/').slice(0, -1).join('/') || '.'), { recursive: true }); writeFileSync(join(d, f), c); } return d; };
+    expect(scanDist(built({ 'assets/personal-models/oven-60/model.glb': glb, 'assets/personal-models/oven-60/meta.json': meta }), cfg).map((x) => x.split(':')[0]).sort()).toEqual(['assets/personal-models/oven-60/meta.json', 'assets/personal-models/oven-60/meta.json', 'assets/personal-models/oven-60/model.glb', 'assets/personal-models/oven-60/model.glb'].sort());
+    // renamed out of the folder: the marker and the glTF content still give it away (also what a package scan sees)
+    expect(scanDist(built({ 'lib/a.json': meta, 'lib/a.dat': glb }), cfg).map((x) => x.split(':')[0]).sort()).toEqual(['lib/a.dat', 'lib/a.json']);
+  });
   it('flags a captures/ directory in the build output', () => {
     const d = mkdtempSync(join(tmpdir(), 'dist-'));
     mkdirSync(join(d, 'captures'));

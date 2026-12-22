@@ -37,11 +37,18 @@ Use `--engine CYCLES --samples 64` only for a hero shot (slow on GPU-less hosts)
 - Finish colours read right on a white world (black plastic reflecting white looks grey: roughness ~0.1, spec 0.2).
 
 ## 5. Normalise and place
+One step, straight into the `personal` provider (writes `model.glb`, `meta.json`, `thumb.webp` under `apps/server/local-assets/personal-models/<id>/`; `<id>` is a lowercase slug):
 ```
-pnpm models:blender normalise .tmp/model-<id>/v4/model.glb apps/server/local-assets/personal-models/<id>/model.glb --dims 0.595,0.548,0.594
+pnpm models:blender normalise .tmp/model-<id>/v4/model.glb --dims 0.595,0.548,0.594 --personal <id> --name "Bosch HBA573BR0 oven" --category appliance [--colour black] [--source "traced from the Bosch photo"]
 ```
-(`--dims` = width,depth,height in metres; runs `scripts/models/normalise.mjs`: front +z, bottom at y=0, welded, Meshopt, <= 40k tris, <= 2 MB, writes `model.thumb.webp`.) Also keep `model.py`, `sources.txt`, and the final sheet in that folder for personal models. Then `node scripts/ci/check-no-retailer.mjs --worktree` must still pass.
-**Follow-up (not wired yet):** the viewer reads real product models only through the local product catalogue provider (`apps/server/src/providers/local`, SKU-keyed, `ikea-fr` hard-wired); a `personal` provider + `catalog:import-glb` is the clean route, see `.tmp/twin/meshgen/REPORT.md` section on "own product, generated mesh". Until then personal GLBs are only on disk.
+`--dims` = width,depth,height in metres (runs `scripts/models/normalise.mjs`: front +z, bottom at y=0, welded, Meshopt, <= 40k tris, <= 2 MB, plus a thumb). Equivalent two steps: `models:blender normalise <in> <out> --dims ...` then
+`pnpm models:personal add <id> --glb <out> --name ... --category ... [--dims ...] [--thumb]` (it refuses a GLB whose bounding box is more than 2 % off `--dims`; `--normalise` does the first step for you). `pnpm models:personal list` / `remove <id>`.
+Also keep `model.py`, `sources.txt` and the final sheet in that folder. Then `node scripts/ci/check-no-retailer.mjs --worktree` must still pass.
+
+Then it is a product of the scene server (restart it if it started before `personal-models/` existed): `search_products {q:"oven"}` / the web "Personal" chip finds `personal:<id>`, and the viewer streams the GLB from
+`/api/assets/products/personal/<id>.glb` like a retailer model. Place it with the MCP `place_item` (productId `personal:<id>`) or `item.place` with
+`productRef {provider:'personal', sku:'<id>'}`, `mesh {kind:'provider'}`, `dims` from `meta.json` and `product.url = "local:personal/<id>"` (no shop page; a `local:` url is valid for personal models only).
+Without the server (Pages, another machine) the item shows the category stand-in at the same dims. Details: `docs/personal-models.md`.
 
 ## 6. Tips
 - Squircle plans (`rrect`) beat ellipsoids for visors and panels; shrinkwrapped text is never worth it.

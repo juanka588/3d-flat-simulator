@@ -662,6 +662,7 @@ The user wants to reuse the modelled house, and the 3D visualisation and interac
   - CC0 and CC-BY models (with the credits panel) travel with `@flat/assets`.
   - **Retailer (IKEA) models never ship in any package or build.** The home app uses them only by pointing `assets-base` / `modelOrigin` at the user's own local scene server, or at the local catalogue folder on the same LAN. Otherwise it falls back to the CC0/HD lookalikes and parametric shapes.
   - `check-no-retailer` also runs on the package tarballs.
+  - **Personal models** (the `personal` provider, `docs/personal-models.md`): the user's own GLBs live in the gitignored `apps/server/local-assets/personal-models/<id>/` and travel exactly like retailer models (served by the local scene server through `modelOrigin`, a stand-in without it). `check-no-retailer` fails on any of their files (`denyDirs`, `denyFiles`, the `flat-personal-model` marker) in the tree, a build or a tarball.
 - **Scene file stability.** The home project reads the same `*.flat.json`. Any breaking schema change from now on needs `version: 2` plus a migrator in `@flat/scene` (`migrateScene`). Additive optional fields are fine, as today.
 
 ### 8.3 Extra migration steps (after V8)

@@ -39,6 +39,7 @@
     "models:contact-sheet": "node scripts/models/contact-sheet.mjs",
     "models:local": "node scripts/models/local.mjs",
     "models:blender": "node scripts/models/blender/model.mjs",
+    "models:personal": "node scripts/models/personal.mjs",
     "mcp:demo:design": "node scripts/mcp-demo/design-flat.mjs",
     "mcp:demo:visualise": "node --import tsx scripts/mcp-demo/visualise.mjs",
     "mcp:views-sheet": "node scripts/mcp-demo/views-sheet.mjs",

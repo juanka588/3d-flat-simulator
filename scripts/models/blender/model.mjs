@@ -5,6 +5,8 @@
 //                                                   [--res n] [--ev x] [--device AUTO|CPU|GPU] [--denoise 0|1] [--save 1] [--tag s]
 //   node scripts/models/blender/model.mjs sheet     <out.png> <photo-or-render> [more images; `label=path` allowed]
 //   node scripts/models/blender/model.mjs normalise <in.glb> <out.glb> --dims W,D,H [--front +z|-z|+x|-x]      (metres, item frame)
+//   node scripts/models/blender/model.mjs normalise <in.glb> --dims W,D,H --personal <id> --name <text> --category <cat> [--colour c] [--price n] [--notes t] [--source t] [--force]
+//                                                   (normalises straight into apps/server/local-assets/personal-models/<id>/ and writes meta.json + thumb.webp: see scripts/models/personal.mjs)
 //   node scripts/models/blender/model.mjs where                                                                (which Blender would run)
 // Global flags: --docker (or BLENDER_DOCKER=1), --blender <path>, --image <docker image>. `pnpm models:blender <subcommand> ...` is the same thing.
 //
@@ -21,7 +23,7 @@ export const DEFAULT_IMAGE = 'flat-blender:latest';
 const MAC_APP = '/Applications/Blender.app/Contents/MacOS/Blender';
 const SUBCOMMANDS = ['render', 'sheet', 'normalise', 'where'];
 /** Flags that never take a value. */
-const BOOLEAN_FLAGS = new Set(['docker', 'help', 'dry-run', 'verbose', 'gpu']);
+const BOOLEAN_FLAGS = new Set(['docker', 'help', 'dry-run', 'verbose', 'gpu', 'force']);
 const GLOBAL_FLAGS = ['docker', 'blender', 'image', 'dry-run', 'verbose', 'gpu', 'platform'];
 
 /** `argv` (after the node script) -> { command, positional, flags }. `--k v`, `--k=v`, booleans; `--` ends flags. Throws on an unknown subcommand. */
@@ -176,7 +178,23 @@ function run(cmd, argv, { filter } = {}) {
 
 const OUT_LINES = /STATS|SHEET|Error|Traceback|File "|Exception|failed/;
 
+/** `normalise <in.glb> --personal <id> ...`: normalise into the personal models folder (the `personal` product provider reads it). */
+async function normalisePersonal(positional, flags) {
+  if (positional.length < 1) throw new Error('usage: normalise <in.glb> --dims W,D,H --personal <id> --name <text> --category <cat> [--colour c] [--price n] [--notes t] [--source t] [--force]');
+  if (!flags.dims) throw new Error('normalise --personal needs --dims W,D,H (metres)');
+  if ((flags.front ?? '+z') !== '+z') throw new Error('normalise --personal takes a Blender GLB (front +z); run the plain normalise with --front first');
+  const { addPersonal, parseDims } = await import('../personal.mjs');
+  const r = await addPersonal({
+    id: String(flags.personal), glb: resolve(positional[0]), dims: parseDims(flags.dims), normalise: true, name: flags.name, category: flags.category,
+    ...(flags.colour ? { colour: flags.colour } : {}), ...(flags.price !== undefined ? { price: Number(flags.price) } : {}), ...(flags.notes ? { notes: flags.notes } : {}),
+    ...(flags.source ? { source: flags.source } : {}), force: flags.force === true,
+  });
+  console.log(JSON.stringify({ personal: `personal:${r.id}`, dir: r.dir, dims: r.meta.dims, triangles: r.triangles, bytes: r.bytes, thumb: r.thumb }));
+  return 0;
+}
+
 async function normaliseCommand(positional, flags) {
+  if (flags.personal !== undefined) return normalisePersonal(positional, flags);
   if (positional.length < 2) throw new Error('usage: normalise <in.glb> <out.glb> --dims W,D,H [--front +z]');
   if (!flags.dims) throw new Error('normalise needs --dims W,D,H (metres, item frame: width x, depth z, height y)');
   const dims = String(flags.dims).split(',').map(Number);
@@ -216,6 +234,7 @@ function readHelp() {
     '  render <model.py> <outdir> [--views a,b] [--params JSON] [--engine EEVEE|CYCLES] [--samples n] [--res n] [--ev x] [--device AUTO|CPU|GPU] [--save 1]',
     '  sheet <out.png> <photo.jpg> <render_x.png> ...        side-by-side contact sheet (photo | renders), `label=path` allowed',
     '  normalise <in.glb> <out.glb> --dims W,D,H [--front +z]  repo GLB conventions (metres, <= 40k tris, <= 2 MB)',
+    '  normalise <in.glb> --dims W,D,H --personal <id> --name <text> --category <cat>   straight into apps/server/local-assets/personal-models/<id>/ (see models:personal)',
     '  where                                                   print how Blender would be run',
     'Global: --docker | BLENDER_DOCKER=1, --blender PATH | $BLENDER, --image flat-blender:latest, --gpu (docker --gpus all), --dry-run',
   ].join('\n');
