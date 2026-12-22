@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProviderInfo } from '@flat/assets';
-import { DEV_OFFLINE_HINT, noResults, personalUseBanner, productsAvailability, providerView, SERVER_HINT, statusLine } from './panel-state';
+import { DEV_OFFLINE_HINT, noResults, personalUseBanner, productsAvailability, providerView, SERVER_HINT, shouldSearch, statusLine } from './panel-state';
 import { armDecision } from './use-card-drag';
 import { floorPoint, lineHeight } from './placement';
 
@@ -68,5 +68,17 @@ describe('empty search explanations', () => {
   it('the offline hint explains how to start the server', () => {
     expect(DEV_OFFLINE_HINT).toContain('dev:all');
     expect(DEV_OFFLINE_HINT).toContain('FLAT_PROVIDERS=ikea-fr');
+  });
+});
+
+describe('shouldSearch', () => {
+  it('needs SEARCH_MIN_CHARS letters, except an empty query on a browsable provider (the personal models)', () => {
+    expect(shouldSearch('', null)).toBe(false);
+    expect(shouldSearch('b', null)).toBe(false);
+    expect(shouldSearch('bo', null)).toBe(true);
+    expect(shouldSearch('', 'ikea-fr')).toBe(false);
+    expect(shouldSearch('', 'personal')).toBe(true);
+    expect(shouldSearch('  ', 'personal')).toBe(true);
+    expect(shouldSearch('b', 'personal')).toBe(false);
   });
 });

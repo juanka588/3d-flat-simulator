@@ -10,7 +10,7 @@ import { flashNotice, useCatalogStore } from '../catalog/catalogStore';
 import { formatDate, formatDims, formatPrice } from '../catalog/format';
 import { productSource } from '../catalog/place';
 import { RecordCache } from '@flat/assets';
-import { providerView, personalUseBanner, productsAvailability, noResults, DEV_OFFLINE_HINT, LOCAL_ONLY_HINT, NO_PROVIDER_HINT, SERVER_HINT, SEARCH_MIN_CHARS, SEARCH_DEBOUNCE_MS } from '../catalog/panel-state';
+import { providerView, personalUseBanner, productsAvailability, noResults, DEV_OFFLINE_HINT, LOCAL_ONLY_HINT, NO_PROVIDER_HINT, SERVER_HINT, SEARCH_MIN_CHARS, SEARCH_DEBOUNCE_MS, shouldSearch } from '../catalog/panel-state';
 import { useCardDrag } from '../catalog/use-card-drag';
 import { useProductPhoto } from '../catalog/use-product-photo';
 import { retryServerNow } from '../sync/client';
@@ -84,7 +84,7 @@ function ServerProducts({ onDragStart }: { onDragStart?: (() => void) | undefine
   const seq = useRef(0);
   useEffect(() => {
     const q = query.trim();
-    if (q.length < SEARCH_MIN_CHARS) {
+    if (!shouldSearch(q, providerFilter)) {
       store().setSearch({ results: [], statuses: [], searching: false, searchError: null });
       return;
     }
@@ -162,7 +162,7 @@ function ServerProducts({ onDragStart }: { onDragStart?: (() => void) | undefine
           </ul>
         </div>
       )}
-      {query.trim().length < SEARCH_MIN_CHARS && results.length === 0 && pasted.length === 0 && <p className="hint">Type at least {SEARCH_MIN_CHARS} letters, then drag a card onto the view.</p>}
+      {!shouldSearch(query, providerFilter) && results.length === 0 && pasted.length === 0 && <p className="hint">Type at least {SEARCH_MIN_CHARS} letters, then drag a card onto the view.</p>}
     </div>
   );
 }

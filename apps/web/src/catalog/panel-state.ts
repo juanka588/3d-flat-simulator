@@ -6,6 +6,16 @@ export const DEV_OFFLINE_HINT = 'Scene server not running: run `npx pnpm@10 dev:
 export const NO_PROVIDER_HINT = 'Connected, but no product provider is enabled on the server. Set `FLAT_PROVIDERS=ikea-fr` in `apps/server/.env.local` and restart it.';
 export const LOCAL_ONLY_HINT = 'Nothing like that in the local catalogue. Add more with `pnpm catalog:build --queries <file>`, or tick "Search IKEA live".';
 export const SEARCH_MIN_CHARS = 2;
+
+/** Providers whose whole catalogue can be listed without a query (small, local folders such as the user's own models). */
+export const BROWSABLE_PROVIDERS: readonly string[] = ['personal'];
+
+/** Whether the Products tab should run a search: a query of at least SEARCH_MIN_CHARS, or an empty one on a browsable provider. */
+export function shouldSearch(query: string, providerFilter: string | null | undefined): boolean {
+  const q = query.trim();
+  if (q.length >= SEARCH_MIN_CHARS) return true;
+  return q.length === 0 && !!providerFilter && BROWSABLE_PROVIDERS.includes(providerFilter);
+}
 export const SEARCH_DEBOUNCE_MS = 300;
 
 /** Products need the scene server: without it (Pages, Local mode) the tab only shows a hint and makes no request. */
