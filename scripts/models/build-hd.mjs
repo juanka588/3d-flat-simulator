@@ -4,9 +4,11 @@
 // downloads the glTF with the user's token (cached, sequential), normalises to the item frame (pivot bottom-centre,
 // front +z, metres; unit scale is auto-detected from `maxDimM`), Meshopt + WebP <= 1024 px, <= 40k triangles, and writes
 // GLB + thumbnail + catalog.json to apps/web/public/models-hd. Output is staged and swapped in only on full success.
+//  --own-only  builds only the own-work entries (`source.kind: "own"`: scripts/models/own/<slug>.glb, scrubbed of brand strings, CC0; needs no token or network)
+//              and merges them into the existing output instead of replacing it.
 //  --preview   renders a 4-view sheet per model to --preview-dir (default: the OS temp dir /m5r-hd/preview; no output written) so the front axis,
 //              the scale and the look can be judged before a model is accepted.
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getBounds, prune } from '@gltf-transform/functions';
@@ -16,6 +18,8 @@ import { renderThumb } from './render.mjs';
 import { creditsPath, renderCredits, readCatalog } from './credits.mjs';
 import { assertPlausibleSize, budgetProblems, checkPins, cleanTags, creditLine, sha256, stableTimestamp } from './lib.mjs';
 import { downloadModel, fetchMeta, loadToken, redact, sketchfabCacheDir } from './sketchfab.mjs';
+import { OWN_POLICY_URL, loadOwnDocument } from './own.mjs';
+import { findBrands, findBrandsInGlb } from './brands.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -93,6 +97,12 @@ export function frontHint(doc) {
   return Math.abs(cx) > Math.abs(cz) ? (cx > 0 ? '-x' : '+x') : (cz > 0 ? '-z' : '+z');
 }
 
+/** Dims of an own-work entry must match the manifest (the author's measured / spec size) within 3 %. */
+export function assertOwnDims(slug, dims, want) {
+  const bad = ['w', 'd', 'h'].filter((k) => Math.abs(dims[k] - want[k]) / want[k] > 0.03);
+  if (bad.length) throw new Error(`${slug}: measures ${dims.w} x ${dims.d} x ${dims.h} m but the manifest says ${want.w} x ${want.d} x ${want.h} m (axes ${bad.join(', ')} are more than 3 % off)`);
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 const VIEWS = [['+z', 0], ['+x', Math.PI / 2], ['-z', Math.PI], ['-x', -Math.PI / 2]];
@@ -121,14 +131,16 @@ async function main() {
   const preview = flag('--preview');
   const only = arg('--only')?.split(',');
   const pins = { update: flag('--update-pins'), changed: false };
-  const token = loadToken();
+  const ownOnly = flag('--own-only');
   const now = new Date().toISOString();
   const previous = new Map();
   try { for (const e of JSON.parse(readFileSync(join(hdOutDir, 'catalog.json'), 'utf8'))) previous.set(e.id, e); } catch { /* first build */ }
 
   const slugs = new Set();
   for (const e of manifest.models) { if (slugs.has(e.slug)) throw new Error(`duplicate slug ${e.slug}`); slugs.add(e.slug); }
-  const wanted = manifest.models.filter((e) => (only ? only.includes(e.slug) : preview ? e.status !== 'rejected' : e.status === 'accepted'));
+  const isOwn = (e) => e.source?.kind === 'own';
+  const wanted = manifest.models.filter((e) => (ownOnly ? isOwn(e) : true) && (only ? only.includes(e.slug) : preview ? e.status !== 'rejected' : e.status === 'accepted'));
+  const token = wanted.some((e) => !isOwn(e)) ? loadToken() : undefined;
   if (preview) mkdirSync(previewDir, { recursive: true });
   rmSync(stagingDir, { recursive: true, force: true });
   mkdirSync(join(stagingDir, 'thumbs'), { recursive: true });
@@ -136,6 +148,13 @@ async function main() {
   let total = 0;
 
   for (const entry of wanted) {
+    if (isOwn(entry)) {
+      const record = await buildOwn(entry, { preview, previous, now });
+      if (!record) continue;
+      total += record.bytes;
+      catalog.push(record);
+      continue;
+    }
     process.stdout.write(`${entry.slug} (sketchfab:${entry.sourceId}) ... `);
     const meta = await metaFor(entry.sourceId, now);
     const fresh = !existsSync(join(sketchfabCacheDir, entry.sourceId, '.source.json'));
@@ -213,6 +232,7 @@ async function main() {
     console.log(`${(res.bytes / 1024) | 0} KB, ${res.triangles} tris, ${res.dims.w}x${res.dims.d}x${res.dims.h} m, ${meta.licence}`);
   }
   if (preview) return;
+  if (ownOnly) { mergeOwn(catalog); return; }
   if (total > HD_BUDGETS.totalBytes) throw new Error(`HD tier is ${total} B, over the ${HD_BUDGETS.totalBytes} B budget`);
   catalog.sort((a, b) => a.id.localeCompare(b.id));
   writeFileSync(join(stagingDir, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
@@ -224,6 +244,95 @@ async function main() {
   writeFileSync(creditsPath, renderCredits(readCatalog('light'), manifestPacks(), catalog));
   if (pins.changed) writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`\n${catalog.length} HD models, ${(total / 1024 / 1024).toFixed(2)} MB -> ${hdOutDir}`);
+}
+
+/** Builds one own-work entry from scripts/models/own/<slug>.glb (no network). Returns the catalog record (nothing in `--preview`). */
+async function buildOwn(entry, { preview, previous, now }) {
+  const src = entry.source;
+  process.stdout.write(`${entry.slug} (own work) ... `);
+  if (src.licence !== 'CC0-1.0') throw new Error(`${entry.slug}: own-work models are CC0-1.0 only`);
+  if (findBrands(`${entry.slug} ${entry.name} ${entry.styleTags.join(' ')}`).length) throw new Error(`${entry.slug}: the id, name or tags carry a brand or product string`);
+  const path = join(here, src.file);
+  const sourceBytes = readFileSync(path);
+  let thumb;
+  const res = await normalise(() => loadOwnDocument(path), {
+    front: '+z',
+    unitScale: 1,
+    texMax: entry.texMax ?? HD_BUDGETS.textureSize,
+    maxTris: entry.maxTris ?? 30_000,
+    maxBytes: HD_BUDGETS.modelBytes - 64 * 1024,
+    onStageA: async (doc) => { thumb = await renderThumb(doc, 256); },
+  });
+  assertOwnDims(entry.slug, res.dims, entry.dims);
+  res.bytes = res.glb.length;
+  const leaked = findBrandsInGlb(res.glb);
+  if (leaked.length) throw new Error(`${entry.slug}: brand words in the built GLB: ${leaked.join(', ')}`);
+  if (preview) { console.log(`${res.dims.w}x${res.dims.d}x${res.dims.h} m, ${res.triangles} tris, ${(res.bytes / 1024) | 0} KB`); return undefined; }
+  const file = `${entry.slug}.glb`;
+  const thumbFile = `thumbs/${entry.slug}.webp`;
+  writeFileSync(join(stagingDir, file), res.glb);
+  writeFileSync(join(stagingDir, thumbFile), thumb);
+  const id = `own:${entry.slug}`;
+  const outSha = sha256(res.glb);
+  const prev = previous.get(id);
+  const checkedAt = prev?.sha256 === outSha && typeof prev.retrievedAt === 'string' ? prev.retrievedAt : now;
+  const record = {
+    id,
+    name: entry.name,
+    source: 'cc0',
+    tier: 'hd',
+    licence: src.licence,
+    credit: `"${entry.name}" by ${src.author}, own work, ${src.licence}`,
+    category: entry.category,
+    styleTags: cleanTags(entry.styleTags),
+    nativeDims: res.dims,
+    anchor: [0, 0, 0],
+    front: '+z',
+    file,
+    thumb: thumbFile,
+    thumbSha256: sha256(thumb),
+    provider: 'own',
+    sourceId: entry.slug,
+    author: src.author,
+    sha256: outSha,
+    bytes: res.bytes,
+    triangles: res.triangles,
+    materials: res.materials,
+    textureMax: res.textureMax,
+    normalisation: { sourceFront: '+z', unitScale: 1, sourcePivot: res.sourceAnchor, sourceTriangles: res.sourceTriangles },
+    licenseEvidence: {
+      basis: 'own-work',
+      needle: 'author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures',
+      policyUrl: OWN_POLICY_URL,
+      author: src.author,
+      sourceFile: `scripts/models/${src.file}`,
+      sourceSha256: sha256(sourceBytes),
+      checkedAt,
+    },
+    retrievedAt: checkedAt,
+  };
+  const problems = budgetProblems(record, { modelBytes: HD_BUDGETS.modelBytes, triangles: HD_BUDGETS.triangles, materials: HD_BUDGETS.materials });
+  if (problems.length) throw new Error(problems.join('; '));
+  console.log(`${(res.bytes / 1024) | 0} KB, ${res.triangles} tris, ${res.dims.w}x${res.dims.d}x${res.dims.h} m, ${record.licence}`);
+  return record;
+}
+
+/** `--own-only`: puts the staged own-work files into the existing output and replaces only the own entries of its catalog. */
+function mergeOwn(own) {
+  const kept = [];
+  try { for (const e of JSON.parse(readFileSync(join(hdOutDir, 'catalog.json'), 'utf8'))) if (e.provider !== 'own') kept.push(e); } catch { /* first build */ }
+  const catalog = [...kept, ...own].sort((a, b) => a.id.localeCompare(b.id));
+  const total = catalog.reduce((n, e) => n + e.bytes, 0);
+  if (total > HD_BUDGETS.totalBytes) throw new Error(`HD tier is ${total} B, over the ${HD_BUDGETS.totalBytes} B budget`);
+  mkdirSync(join(hdOutDir, 'thumbs'), { recursive: true });
+  for (const e of own) {
+    copyFileSync(join(stagingDir, e.file), join(hdOutDir, e.file));
+    copyFileSync(join(stagingDir, e.thumb), join(hdOutDir, e.thumb));
+  }
+  writeFileSync(join(hdOutDir, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
+  rmSync(stagingDir, { recursive: true, force: true });
+  writeFileSync(creditsPath, renderCredits(readCatalog('light'), manifestPacks(), catalog));
+  console.log(`\n${own.length} own-work models merged; ${catalog.length} HD models, ${(total / 1024 / 1024).toFixed(2)} MB -> ${hdOutDir}`);
 }
 
 function manifestPacks() {

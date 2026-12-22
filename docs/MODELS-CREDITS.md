@@ -8,6 +8,7 @@ The shipped GLB files are normalised derivatives of the originals (re-pivoted to
 
 - Kenney: https://kenney.nl (licence: https://creativecommons.org/publicdomain/zero/1.0/)
 - Poly Haven: https://polyhaven.com (licence: https://polyhaven.com/license)
+- Own work: scripts/models/own (this repository) (licence: https://creativecommons.org/publicdomain/zero/1.0/)
 - Sketchfab: https://sketchfab.com (licence: https://creativecommons.org/licenses/by/4.0/)
 - Pack `kenney-furniture-kit`: Furniture Kit 2.0 by Kenney, https://kenney.nl/assets/furniture-kit
 
@@ -60,6 +61,25 @@ Hero models fetched only when an item that resolves to one is placed. Every CC B
 
 | Model | Original title and author | Source | Licence | Retrieved |
 | --- | --- | --- | --- | --- |
+| Air fryer 6.7 L (`own:air_fryer_6_7l`) | "Air fryer 6.7 L" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Countertop blender (`own:blender_countertop`) | "Countertop blender" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Built-in microwave 60 x 38 (`own:built_in_microwave_60`) | "Built-in microwave 60 x 38" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Built-in oven 60 (`own:built_in_oven_60`) | "Built-in oven 60" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Tower game console (`own:game_console_tower`) | "Tower game console" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Handheld console in dock (`own:handheld_console_dock`) | "Handheld console in dock" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Stainless kettle 1.7 L (`own:kettle_steel_1_7l`) | "Stainless kettle 1.7 L" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| 27-inch monitor (VESA) (`own:monitor_27in_vesa`) | "27-inch monitor (VESA)" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Panini / contact grill (`own:panini_press`) | "Panini / contact grill" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Compact home projector (`own:projector_compact`) | "Compact home projector" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Rice cooker 1 L (`own:rice_cooker_1l`) | "Rice cooker 1 L" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| 7-inch smart display (`own:smart_display_7in`) | "7-inch smart display" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| 3-seat sofa bed with chaise (right) (`own:sofa_bed_chaise_right`) | "3-seat sofa bed with chaise (right)" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Sparkling water maker (`own:sparkling_water_maker`) | "Sparkling water maker" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Oak vanity unit with basin 60 (`own:vanity_oak_basin_60`) | "Oak vanity unit with basin 60" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Oak vanity unit with basin 80 (`own:vanity_oak_basin_80`) | "Oak vanity unit with basin 80" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Waffle maker (`own:waffle_maker`) | "Waffle maker" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| White wall unit with slatted oak doors 180 (`own:wall_unit_slatted_oak_180`) | "White wall unit with slatted oak doors 180" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
+| Front-loading washing machine (`own:washing_machine_front`) | "Front-loading washing machine" by 3d-flat-simulator project, own work, CC0-1.0 | Own work | CC0-1.0 | 2026-12-22 |
 | Midcentury armchair (`sketchfab:armchair_midcentury`) | "Midcentury Harvey Probber Armchair" by eireni, Sketchfab, CC-BY-4.0 (https://sketchfab.com/3d-models/midcentury-harvey-probber-armchair-e54f711755a54b119b364fe6fcbfd821) | [Sketchfab](https://sketchfab.com/3d-models/midcentury-harvey-probber-armchair-e54f711755a54b119b364fe6fcbfd821) | CC-BY-4.0 | 2026-10-27 |
 | Upholstered armchair (`sketchfab:armchair_upholstered`) | "Modern Upholstered Armchair - 4096px²" by Mark Peters, Sketchfab, CC-BY-4.0 (https://sketchfab.com/3d-models/modern-upholstered-armchair-4096px2-fd402ff0f1654eb4b5ec20a832b6895c) | [Sketchfab](https://sketchfab.com/3d-models/modern-upholstered-armchair-4096px2-fd402ff0f1654eb4b5ec20a832b6895c) | CC-BY-4.0 | 2026-10-27 |
 | Pub bar stool (`sketchfab:bar_stool_gold`) | "Pub Bar Rose Gold Metal Stool / Wood Top" by Arts and Materials Lab, Sketchfab, CC-BY-4.0 (https://sketchfab.com/3d-models/pub-bar-rose-gold-metal-stool-wood-top-67d88c3a9b1c4075aaf3feaeabde4fa1) | [Sketchfab](https://sketchfab.com/3d-models/pub-bar-rose-gold-metal-stool-wood-top-67d88c3a9b1c4075aaf3feaeabde4fa1) | CC-BY-4.0 | 2026-10-27 |

@@ -1,5 +1,5 @@
 {
-  "$comment": "HD (hero) model tier (M5R step 2). Sketchfab CC0 / CC-BY models only; the licence is verified from the Sketchfab API at build time. `status`: accepted | rejected (with `reason`); candidates without a status are only built by `models:hd --preview`. Run `pnpm models:hd` (online once, then cached in .cache/models/sketchfab).",
+  "$comment": "HD (hero) model tier (M5R step 2). Sketchfab CC0 / CC-BY models (licence verified from the Sketchfab API at build time) and own-work models (`source.kind: \"own\"`, CC0, scripts/models/own/<slug>.glb scrubbed of brand strings, built offline with `pnpm models:hd --own-only`). `status`: accepted | rejected (with `reason`); candidates without a status are only built by `models:hd --preview`. Run `pnpm models:hd` (online once, then cached in .cache/models/sketchfab).",
   "models": [
     {
       "slug": "bar_stool_chrome",
@@ -1264,6 +1264,446 @@
       ],
       "status": "rejected",
       "reason": "is a whole room shell (a box with a room inside), not an island"
+    },
+    {
+      "slug": "built_in_oven_60",
+      "name": "Built-in oven 60",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/built_in_oven_60.glb"
+      },
+      "dims": {
+        "w": 0.594,
+        "d": 0.548,
+        "h": 0.595
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "oven",
+        "black glass",
+        "steel"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "built_in_microwave_60",
+      "name": "Built-in microwave 60 x 38",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/built_in_microwave_60.glb"
+      },
+      "dims": {
+        "w": 0.594,
+        "d": 0.388,
+        "h": 0.382
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "microwave",
+        "black glass"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "washing_machine_front",
+      "name": "Front-loading washing machine",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/washing_machine_front.glb"
+      },
+      "dims": {
+        "w": 0.598,
+        "d": 0.588,
+        "h": 0.845
+      },
+      "styleTags": [
+        "modern",
+        "laundry",
+        "white"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "vanity_oak_basin_80",
+      "name": "Oak vanity unit with basin 80",
+      "category": "vanity",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/vanity_oak_basin_80.glb"
+      },
+      "dims": {
+        "w": 0.802,
+        "d": 0.475,
+        "h": 0.776
+      },
+      "styleTags": [
+        "modern",
+        "bathroom",
+        "oak",
+        "white"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "vanity_oak_basin_60",
+      "name": "Oak vanity unit with basin 60",
+      "category": "vanity",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/vanity_oak_basin_60.glb"
+      },
+      "dims": {
+        "w": 0.602,
+        "d": 0.475,
+        "h": 0.776
+      },
+      "styleTags": [
+        "modern",
+        "bathroom",
+        "oak",
+        "white"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "wall_unit_slatted_oak_180",
+      "name": "White wall unit with slatted oak doors 180",
+      "category": "tv_unit",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/wall_unit_slatted_oak_180.glb"
+      },
+      "dims": {
+        "w": 1.8,
+        "d": 0.22,
+        "h": 0.38
+      },
+      "styleTags": [
+        "modern",
+        "scandinavian",
+        "living room",
+        "oak",
+        "white",
+        "wall-mounted"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "sofa_bed_chaise_right",
+      "name": "3-seat sofa bed with chaise (right)",
+      "category": "sofa",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/sofa_bed_chaise_right.glb"
+      },
+      "dims": {
+        "w": 2.36,
+        "d": 1.53,
+        "h": 0.9
+      },
+      "styleTags": [
+        "modern",
+        "scandinavian",
+        "living room",
+        "fabric",
+        "beige",
+        "sofa bed"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "game_console_tower",
+      "name": "Tower game console",
+      "category": "decor",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/game_console_tower.glb"
+      },
+      "dims": {
+        "w": 0.104,
+        "d": 0.26,
+        "h": 0.39
+      },
+      "styleTags": [
+        "modern",
+        "electronics",
+        "gaming",
+        "white",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "handheld_console_dock",
+      "name": "Handheld console in dock",
+      "category": "decor",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/handheld_console_dock.glb"
+      },
+      "dims": {
+        "w": 0.239,
+        "d": 0.054,
+        "h": 0.1072
+      },
+      "styleTags": [
+        "modern",
+        "electronics",
+        "gaming",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "projector_compact",
+      "name": "Compact home projector",
+      "category": "decor",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/projector_compact.glb"
+      },
+      "dims": {
+        "w": 0.285,
+        "d": 0.28,
+        "h": 0.1182
+      },
+      "styleTags": [
+        "modern",
+        "electronics",
+        "projector",
+        "grey"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "smart_display_7in",
+      "name": "7-inch smart display",
+      "category": "decor",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/smart_display_7in.glb"
+      },
+      "dims": {
+        "w": 0.1774,
+        "d": 0.0673,
+        "h": 0.1204
+      },
+      "styleTags": [
+        "modern",
+        "electronics",
+        "smart home",
+        "charcoal",
+        "fabric"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "monitor_27in_vesa",
+      "name": "27-inch monitor (VESA)",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/monitor_27in_vesa.glb"
+      },
+      "dims": {
+        "w": 0.6114,
+        "d": 0.0514,
+        "h": 0.3625
+      },
+      "styleTags": [
+        "modern",
+        "electronics",
+        "monitor",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "blender_countertop",
+      "name": "Countertop blender",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/blender_countertop.glb"
+      },
+      "dims": {
+        "w": 0.1965,
+        "d": 0.1935,
+        "h": 0.455
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "blender",
+        "black",
+        "steel"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "air_fryer_6_7l",
+      "name": "Air fryer 6.7 L",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/air_fryer_6_7l.glb"
+      },
+      "dims": {
+        "w": 0.2934,
+        "d": 0.388,
+        "h": 0.2885
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "kettle_steel_1_7l",
+      "name": "Stainless kettle 1.7 L",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/kettle_steel_1_7l.glb"
+      },
+      "dims": {
+        "w": 0.225,
+        "d": 0.155,
+        "h": 0.243
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "kettle",
+        "steel"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "rice_cooker_1l",
+      "name": "Rice cooker 1 L",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/rice_cooker_1l.glb"
+      },
+      "dims": {
+        "w": 0.21,
+        "d": 0.222,
+        "h": 0.23
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "steel",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "waffle_maker",
+      "name": "Waffle maker",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/waffle_maker.glb"
+      },
+      "dims": {
+        "w": 0.28,
+        "d": 0.361,
+        "h": 0.115
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "panini_press",
+      "name": "Panini / contact grill",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/panini_press.glb"
+      },
+      "dims": {
+        "w": 0.39,
+        "d": 0.34,
+        "h": 0.125
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "black"
+      ],
+      "status": "accepted"
+    },
+    {
+      "slug": "sparkling_water_maker",
+      "name": "Sparkling water maker",
+      "category": "appliance",
+      "source": {
+        "kind": "own",
+        "author": "3d-flat-simulator project",
+        "licence": "CC0-1.0",
+        "file": "own/sparkling_water_maker.glb"
+      },
+      "dims": {
+        "w": 0.13,
+        "d": 0.23,
+        "h": 0.44
+      },
+      "styleTags": [
+        "modern",
+        "kitchen",
+        "black"
+      ],
+      "status": "accepted"
     }
   ]
 }

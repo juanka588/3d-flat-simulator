@@ -18,6 +18,7 @@ const SOURCES = {
   polyhaven: { name: 'Poly Haven', url: 'https://polyhaven.com', licenceUrl: 'https://polyhaven.com/license' },
   kenney: { name: 'Kenney', url: 'https://kenney.nl', licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
   sketchfab: { name: 'Sketchfab', url: 'https://sketchfab.com', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+  own: { name: 'Own work', url: 'scripts/models/own (this repository)', licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
   objaverse: { name: 'Objaverse (Sketchfab authors)', url: 'https://objaverse.allenai.org', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/' },
 };
 
@@ -54,7 +55,7 @@ export function renderCredits(catalog, packs = {}, hd = readCatalog('hd')) {
       '| --- | --- | --- | --- | --- |',
     );
     for (const e of hdEntries) {
-      lines.push(`| ${e.name} (\`${e.id}\`) | ${String(e.credit ?? '').replace(/\|/g, '/')} | [${SOURCES[e.provider]?.name ?? e.provider}](${e.sourceUrl}) | ${e.licence} | ${e.retrievedAt.slice(0, 10)} |`);
+      lines.push(`| ${e.name} (\`${e.id}\`) | ${String(e.credit ?? '').replace(/\|/g, '/')} | ${e.sourceUrl ? `[${SOURCES[e.provider]?.name ?? e.provider}](${e.sourceUrl})` : (SOURCES[e.provider]?.name ?? e.provider)} | ${e.licence} | ${e.retrievedAt.slice(0, 10)} |`);
     }
   }
   lines.push('');

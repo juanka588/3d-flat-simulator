@@ -139,6 +139,10 @@ describe('tracked files scan (synthetic leaks)', () => {
     const text = { 'docs/notes.md': 'see ikea.com', 'apps/server/src/providers/ikea.ts': 'https://www.ikea.com', 'scripts/ci/x.mjs': 'leroymerlin.fr' };
     expect(scanTracked(files, cfg, read(text))).toEqual([]);
   });
+  it('flags a model next to the own-work sources (only scripts/models/own/*.glb is allowed)', () => {
+    const p = scanTracked(['scripts/models/other/a.glb', 'scripts/models/own/sub/a.glb', 'scripts/models/a.glb'], cfg, () => undefined);
+    expect(p.map((x) => x.split(':')[0]).sort()).toEqual(['scripts/models/a.glb', 'scripts/models/other/a.glb', 'scripts/models/own/sub/a.glb']);
+  });
   it('flags stray models, env files and 3D-FUTURE content', () => {
     const p = scanTracked(['tools/sofa.glb', 'apps/web/src/room.gltf', 'apps/server/.env', 'apps/server/.env.local', 'apps/server/local-assets/3d-future/catalog.json', 'models/local/a.txt', 'data/3D-FUTURE-model/x.obj'], cfg, () => undefined);
     expect(p.map((x) => x.split(':')[0]).sort()).toEqual(['apps/server/.env', 'apps/server/.env.local', 'apps/server/local-assets/3d-future/catalog.json', 'apps/web/src/room.gltf', 'data/3D-FUTURE-model/x.obj', 'models/local/a.txt', 'tools/sofa.glb'].sort());

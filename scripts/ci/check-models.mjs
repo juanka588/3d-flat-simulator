@@ -7,6 +7,8 @@
 //    every entry says `tier: "hd"`;
 //  - credits: every entry has a licence (CC0-1.0 or CC-BY-4.0) and a credit line, and docs/MODELS-CREDITS.md lists it;
 //  - licence evidence: every entry records HOW the licence was verified (basis, needle, source URL, date);
+//  - own-work models (`provider: "own"`, CC0, published under generic names): no brand or product string (scripts/models/brands.mjs) in the catalog
+//    entry, the GLB's JSON chunk or the credits row; their `licenseEvidence.basis` is `own-work`;
 //  - the GLBs themselves are parsed (`checkGlbFiles`, with @gltf-transform/core): catalog.json is not trusted for
 //    triangles, materials, texture sizes (<= 1024), Meshopt compression, a bottom at y = 0, a centred footprint
 //    (+- 2 cm) or the nativeDims it declares (+- 2 cm).
@@ -14,6 +16,7 @@ import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { getBounds } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { findBrands, findBrandsInGlb } from '../models/brands.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -62,6 +65,18 @@ export function checkModelsDir(dir, { credits, budgets = BUDGETS, tier = 'light'
     const ev = e.licenseEvidence;
     if (!ev || typeof ev !== 'object' || !ev.basis || !ev.needle || !ev.checkedAt || !(ev.packUrl || ev.policyUrl || ev.assetApiUrl || ev.url)) {
       problems.push(`${e.id}: no licence evidence (licenseEvidence needs basis, needle, checkedAt and the source URL)`);
+    }
+    if (e.provider === 'own') {
+      const words = findBrands(JSON.stringify(e));
+      if (words.length) problems.push(`${e.id}: own-work entry carries brand or product words (${words.join(', ')})`);
+      if (e.licence !== 'CC0-1.0') problems.push(`${e.id}: own-work models are CC0-1.0`);
+      if (ev?.basis !== 'own-work') problems.push(`${e.id}: own-work entries record licenseEvidence.basis "own-work"`);
+      const glb = e.file && join(dir, e.file);
+      if (glb && existsSync(glb)) {
+        let hits = [];
+        try { hits = findBrandsInGlb(readFileSync(glb)); } catch { /* reported by the GLB parse */ }
+        if (hits.length) problems.push(`${e.file}: brand or product words in the GLB (${hits.join(', ')})`);
+      }
     }
     if (credits !== undefined && !credits.includes(`\`${e.id}\``)) problems.push(`${e.id}: missing from docs/MODELS-CREDITS.md (run pnpm models:credits)`);
     if (e.triangles > budgets.triangles) problems.push(`${e.id}: ${e.triangles} triangles exceed ${budgets.triangles}`);
