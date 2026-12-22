@@ -186,6 +186,21 @@ async function elementChecks(browser, base, work, problems) {
   await page.waitForTimeout(500);
   const props = await page.evaluate(() => ({ errors: window.__element.events.filter((e) => e.type === 'flat-error').length, lighting: window.__element.el.lighting, site: window.__element.el.site?.timezone, context: window.__element.el.context?.source }));
   check(props.errors === errorsBefore && props.lighting === 'auto' && props.site === 'Europe/Paris' && props.context === 'smoke', `lighting auto, site and context are accepted (${JSON.stringify(props)})`);
+  // 5c. lamp fixtures: the attribute and the property take show / small / hidden (anything else is `show`) without an error.
+  const fixtures = await page.evaluate(() => {
+    const el = window.__element.el;
+    const seen = [];
+    for (const v of ['small', 'hidden', 'bogus', 'show']) {
+      el.setAttribute('lamp-fixtures', v);
+      seen.push(el.lampFixtures);
+    }
+    el.lampFixtures = 'small';
+    seen.push(el.getAttribute('lamp-fixtures') === 'show' ? el.lampFixtures : 'attr-changed');
+    el.lampFixtures = 'show';
+    return { seen, errors: window.__element.events.filter((e) => e.type === 'flat-error').length };
+  });
+  await page.waitForTimeout(300);
+  check(JSON.stringify(fixtures.seen) === JSON.stringify(['small', 'hidden', 'show', 'show', 'small']) && fixtures.errors === errorsBefore, `lamp-fixtures attribute and property (${JSON.stringify(fixtures)})`);
   await page.evaluate(() => {
     window.__element.el.lighting = 'evening';
     window.__element.el.context = null;
