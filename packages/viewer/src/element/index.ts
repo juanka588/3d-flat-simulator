@@ -5,7 +5,7 @@
 import { FlatViewerElement } from './FlatViewerElement';
 
 export { FlatViewerElement } from './FlatViewerElement';
-export type { FlatCameraState, FlatErrorDetail, FlatHoverDetail, FlatViewerEventMap, FlatViewerQuality, FlatViewerView } from './FlatViewerElement';
+export type { FlatCameraState, FlatErrorDetail, FlatHoverDetail, LampFixtureMode, FlatViewerEventMap, FlatViewerQuality, FlatViewerView } from './FlatViewerElement';
 export type { FlatSelectDetail, LightingPreset, LightingSpec, LiveState, Site, SiteContext } from '../embed';
 
 let claimed = false;

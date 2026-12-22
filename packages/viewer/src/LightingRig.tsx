@@ -7,6 +7,7 @@ import type { LightingView, Scene, SiteContext } from '@flat/scene';
 import { ContextMesh } from './ContextMesh';
 import { ExposureAdapt, adaptiveExposure, settledAtOnce } from './ExposureAdapt';
 import { Lamps } from './Lamps';
+import type { LampFixtureMode } from './lamp-fixtures';
 import { ProbeGI, useProbesActive } from './ProbeGI';
 import { probeAmbientSplit } from './probe-light';
 import { probeStats, subscribeProbeStats } from './probe-runtime';
@@ -53,12 +54,14 @@ export function LightingRig({
   context,
   viewMode = 'orbit',
   buildingMode = 'hidden',
+  lampFixtures = 'show',
 }: {
   scene: Scene;
   lighting: LightingView;
   context: SiteContext | null;
   viewMode?: ViewMode;
   buildingMode?: BuildingMode;
+  lampFixtures?: LampFixtureMode;
 }) {
   const model = useMemo(() => computeLighting(scene, lighting), [scene, lighting]);
   const get = useThree((s) => s.get);
@@ -160,7 +163,7 @@ export function LightingRig({
         {contextMesh}
         <hemisphereLight args={['#ffffff', '#8c8578', 1.4]} />
         <directionalLight position={[8, 18, 6]} intensity={1.6} />
-        <Lamps lamps={model.lamps} geometryKey={geometryKey} exposure={1} />
+        <Lamps lamps={model.lamps} geometryKey={geometryKey} exposure={1} fixtures={lampFixtures} />
       </>
     );
   }
@@ -173,7 +176,7 @@ export function LightingRig({
       <SunLight model={model} scene={scene} context={shownContext} />
       {probes && <ProbeGI scene={scene} model={model} context={shownContext} />}
       {adaptive && <ExposureAdapt model={model} exposureEV={lighting.exposureEV} viewMode={viewMode} tone={tone} />}
-      <Lamps lamps={model.lamps} geometryKey={geometryKey} exposure={model.exposure} />
+      <Lamps lamps={model.lamps} geometryKey={geometryKey} exposure={model.exposure} fixtures={lampFixtures} />
     </>
   );
 }

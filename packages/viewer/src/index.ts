@@ -6,6 +6,9 @@
 export { FlatCanvas } from './FlatCanvas';
 export type { FlatCanvasProps } from './FlatCanvas';
 
+export { LAMP_FIXTURE_MODES, parseLampFixtures } from './lamp-fixtures';
+export type { LampFixtureMode } from './lamp-fixtures';
+
 export { configureViewer } from './config';
 export type { ViewerAssetConfig } from './config';
 

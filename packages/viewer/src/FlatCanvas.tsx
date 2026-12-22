@@ -34,6 +34,7 @@ import { withHitContext } from './selection';
 import { MAX_ANISOTROPY, textureCache } from './texture-cache';
 import { closedCasterGeometry, partyRecessGeometry, shadowCasterGeometry, sunShadowOnly } from './derived-geometry';
 import { ContactShadows } from './ContactShadows';
+import type { LampFixtureMode } from './lamp-fixtures';
 import { LightingRig } from './LightingRig';
 import { computeLighting, resolveLamps, roomLampBounce } from './lighting';
 import { sceneKey } from './scene-identity';
@@ -92,6 +93,8 @@ export interface FlatCanvasProps {
   keyTarget?: EventTarget;
   /** Neighbouring buildings and ground (optional); shown when `view.lighting.showContext`. */
   context?: SiteContext | null;
+  /** How the lamp fixture meshes are drawn: `show` (default), `small` or `hidden` (meshes only: the light a lamp emits is unchanged). See `lamp-fixtures.ts`. */
+  lampFixtures?: LampFixtureMode;
   onSelect: (selection: Selection | null) => void;
   /** The entity under the pointer changed (null: none). Providing it enables hover (tint, pointer cursor); see the module comment. */
   onHover?: (selection: Selection | null) => void;
@@ -112,7 +115,7 @@ export interface FlatCanvasProps {
 }
 
 /** The 3D viewer: a pure function of `Scene` + `ViewState`. All UI chrome lives outside it. */
-function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStructural = true, overlays, isManualClock = false, acceptsKey, keyTarget, context = null, onSelect, onHover, onExitWalk, onPersonChange, onWalkEnd, onCreated, onFrame, onUserCamera, viewport = null }: FlatCanvasProps) {
+function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStructural = true, overlays, isManualClock = false, acceptsKey, keyTarget, context = null, lampFixtures = 'show', onSelect, onHover, onExitWalk, onPersonChange, onWalkEnd, onCreated, onFrame, onUserCamera, viewport = null }: FlatCanvasProps) {
   const needle = useRef<HTMLDivElement>(null);
   // Live lights ride on the lighting view's lamp overrides, so the Scene object (the key of every geometry cache) never changes.
   // The key is the overrides' content: a room or item state change leaves it, and so the lighting input, alone.
@@ -163,7 +166,7 @@ function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStru
         <color attach="background" args={['#e8ebf0']} />
         <GlHealth />
         <ViewerGuard value={lightingInput} source="lighting">
-          {(l) => <LightingRig scene={l.scene} lighting={l.lighting} context={l.context} viewMode={l.viewMode} buildingMode={l.buildingMode} />}
+          {(l) => <LightingRig scene={l.scene} lighting={l.lighting} context={l.context} viewMode={l.viewMode} buildingMode={l.buildingMode} lampFixtures={lampFixtures} />}
         </ViewerGuard>
         <ViewerGuard value={scene} source="shell">
           {(sc) => <Shell scene={sc} view={view} highlight={highlight} onSelect={onSelect} onHover={onHover} />}

@@ -43,6 +43,10 @@ It is global to the page (it calls `configureViewer`), so the first element that
 you point `model-origin` at your own scene server on your LAN (`<flat-viewer model-origin="http://192.168.1.10:8787">`) are provider models fetched from there.
 Without it the viewer falls back to the CC0 lookalikes and parametric shapes.
 
+Your own models (the `personal` provider: `apps/server/local-assets/personal-models/<id>/`, made with Blender, see `docs/personal-models.md`) are provider models too: the same `model-origin`
+serves them (`/api/assets/products/personal/<id>.glb`) and an item with `productRef: { provider: 'personal', sku: '<id>' }` and `mesh: { kind: 'provider' }` falls back to the
+category stand-in without it. They are never in a package, a tarball or a build (`check-no-retailer` fails otherwise).
+
 ## 3. The element
 
 ```ts
@@ -67,6 +71,7 @@ The element fills its parent (`display:block; width:100%; height:100%; min-heigh
 | `context` (`context-url`) | `SiteContext \| string \| null` | The neighbouring buildings of the site (the app's IGN BD TOPO context, `packages/scene/fixtures/charme-3205.context.json`): an object or its JSON text; `context-url` / `contextUrl` fetches it. They are drawn (ghosted) and cast their shade on the flat. Validated with the `SiteContext` schema; an invalid one fires `flat-error` (`source: 'context'`) and is ignored. Without it the flat is lit without neighbours. |
 | `site` | `Site \| null` | Where the flat is (`{ latitude, longitude, northAngle?, timezone?, ... }`, the scene's `Site`, validated with its zod schema; an invalid one fires `flat-error` and is ignored). It replaces `scene.site` for the sun, the sky, the compass and `auto`. For a host that knows the location (Home Assistant's `latitude` / `longitude` / `time_zone`) and the scene does not carry the right one. The element itself knows nothing about Home Assistant. |
 | `quality` (`quality`) | `'low' \| 'high' \| 'auto'` | Rendering profile (pixel ratio, shadow maps, light probes). `auto` decides from the device. Shared by every viewer on the page; changing it remounts the canvas. |
+| `lampFixtures` (`lamp-fixtures`) | `'show' \| 'small' \| 'hidden'` | How the lamp fixture meshes are drawn. `show` (default): as the app draws them. In a close-up of a ceiling lamp the fixture (a bulb, a downlight disc or an area panel, up to the size of the lamp's panel) can fill the screen: `small` scales every fixture down (an area panel is capped to 20 cm on its longer side), `hidden` draws no fixture mesh at all. Only the meshes change, the light a lamp emits (and its shadows) is the same. Also the `lampFixtures` prop of `FlatCanvas`. |
 | `assetsBase` (`assets-base`), `modelOrigin` (`model-origin`) | `string \| null` | Section 2. |
 
 Events (all `CustomEvent`, `bubbles` and `composed`, so a listener on `document` or on a card around the element hears them):

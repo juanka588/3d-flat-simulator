@@ -6,6 +6,8 @@ import { configureViewer } from '../config';
 import { flyToPose, isLiveLighting, msToNextMinute, parseLightingAttribute, readContext, readScene, readSite, resolveLighting, sameLightingBase, selectDetail } from '../embed';
 import type { CameraPose, FlatSelectDetail, LightingSpec, LiveState, Scene, Site, SiteContext } from '../embed';
 import { keyDecision } from '../key-policy';
+import { parseLampFixtures } from '../lamp-fixtures';
+import type { LampFixtureMode } from '../lamp-fixtures';
 import { setQualityOverride } from '../perf';
 import { selectionForId } from '../selection';
 import { DEFAULT_PERSON_HEIGHT_CM } from '../walk-camera';
@@ -16,6 +18,7 @@ import { ELEMENT_CSS } from './styles';
 export type FlatViewerView = ViewMode;
 export type FlatViewerQuality = 'low' | 'high' | 'auto';
 export type { FlatSelectDetail, LightingSpec };
+export type { LampFixtureMode };
 /** `flat-hover` detail: what is under the mouse (same shape as `flat-select`), or null when nothing is. */
 export type FlatHoverDetail = FlatSelectDetail;
 
@@ -41,7 +44,7 @@ export interface FlatViewerEventMap {
 }
 
 const VIEWS: readonly ViewMode[] = ['orbit', 'top', 'walk'];
-const PROPERTIES = ['scene', 'sceneUrl', 'view', 'liveState', 'highlight', 'selection', 'lighting', 'context', 'contextUrl', 'site', 'quality', 'assetsBase', 'modelOrigin'] as const;
+const PROPERTIES = ['scene', 'sceneUrl', 'view', 'liveState', 'highlight', 'selection', 'lighting', 'context', 'contextUrl', 'site', 'quality', 'assetsBase', 'modelOrigin', 'lampFixtures'] as const;
 /** How long the first frames are drawn by day before a lamp-lit lighting is applied (see `#lightingOpen`). */
 const LIGHTING_GATE_MS = 400;
 const NO_HIGHLIGHT: readonly string[] = [];
@@ -54,12 +57,12 @@ const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as ty
  * It mounts its own React root; the host never sees React. See `docs/embedding.md`.
  *
  * Properties (all also settable before the element is defined): `scene`, `sceneUrl`, `view`, `liveState`, `highlight`, `selection`,
- * `lighting`, `context`, `contextUrl`, `site`, `quality`, `assetsBase`, `modelOrigin`. Attributes: `scene-url`, `view`, `lighting`, `context-url`, `quality`,
- * `assets-base`, `model-origin`.
+ * `lighting`, `context`, `contextUrl`, `site`, `quality`, `assetsBase`, `modelOrigin`, `lampFixtures`. Attributes: `scene-url`, `view`, `lighting`, `context-url`, `quality`,
+ * `assets-base`, `model-origin`, `lamp-fixtures`.
  * Events (bubbling, composed): `flat-select`, `flat-hover`, `flat-ready`, `flat-error`, `flat-view`. Methods: `flyTo(id)`, `setView(view)`, `cameraState()`.
  */
 export class FlatViewerElement extends Base {
-  static observedAttributes = ['scene-url', 'view', 'lighting', 'context-url', 'quality', 'assets-base', 'model-origin'];
+  static observedAttributes = ['scene-url', 'view', 'lighting', 'context-url', 'quality', 'assets-base', 'model-origin', 'lamp-fixtures'];
 
   #shadow: ShadowRoot | null = null;
   #mount: HTMLDivElement | null = null;
@@ -87,6 +90,7 @@ export class FlatViewerElement extends Base {
   #selection: Selection | null = null;
   #lightingSpec: LightingSpec = 'day';
   #quality: FlatViewerQuality = 'auto';
+  #lampFixtures: LampFixtureMode = 'show';
   #assetsBase: string | null = null;
   #modelOrigin: string | null = null;
   #generation = 0;
@@ -231,6 +235,17 @@ export class FlatViewerElement extends Base {
     this.#schedule();
   }
 
+  /** `'show' | 'small' | 'hidden'`: how the lamp fixture meshes (bulb, downlight disc, ceiling panel) are drawn; `small` and `hidden` suit a close-up of a ceiling lamp. The light is unchanged. Attribute `lamp-fixtures`. */
+  get lampFixtures(): LampFixtureMode {
+    return this.#lampFixtures;
+  }
+  set lampFixtures(value: LampFixtureMode) {
+    const mode = parseLampFixtures(value);
+    if (mode === this.#lampFixtures) return;
+    this.#lampFixtures = mode;
+    this.#schedule();
+  }
+
   /** Folder URL of the static library files (`models/`, `models-hd/`, `materials/`, `env/`). Attribute `assets-base`. Global to the page. */
   get assetsBase(): string | null {
     return this.#assetsBase;
@@ -348,6 +363,9 @@ export class FlatViewerElement extends Base {
         break;
       case 'model-origin':
         this.modelOrigin = value;
+        break;
+      case 'lamp-fixtures':
+        this.lampFixtures = parseLampFixtures(value);
         break;
     }
   }
@@ -604,6 +622,7 @@ export class FlatViewerElement extends Base {
           acceptsKey={this.#acceptsKey}
           keyTarget={this}
           context={this.#context}
+          lampFixtures={this.#lampFixtures}
           onHover={this.#onHover}
           onSelect={this.#onSelect}
           onUserCamera={this.#onUserCamera}

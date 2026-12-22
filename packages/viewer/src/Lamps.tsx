@@ -1,8 +1,10 @@
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Color, Matrix4, Object3D } from 'three';
+import { Color, Matrix4, Object3D, Vector3 } from 'three';
 import type { InstancedMesh, PointLight, SpotLight } from 'three';
 import { LAMP_NORMAL_BIAS_M, LAMP_SHADOW_BIAS, LAMP_SHADOW_FAR, LAMP_SHADOW_NEAR } from './lamp-shadow';
+import { fixtureScale, gridFixtureScale } from './lamp-fixtures';
+import type { LampFixtureMode } from './lamp-fixtures';
 import { AREA_LIGHT_DROP_M, planRenderLights } from './lighting';
 import type { LampSpec, RenderLight } from './lighting';
 import { getPerfProfile, shadowLampBudget } from './perf';
@@ -26,6 +28,8 @@ interface LampsProps {
   geometryKey: object;
   /** Renderer exposure, to keep switched-off fixtures as dark as their surroundings. */
   exposure: number;
+  /** How the fixture meshes are drawn (default `show`); the light itself never changes. */
+  fixtures?: LampFixtureMode;
 }
 
 /**
@@ -52,7 +56,7 @@ interface LampsProps {
  * Grid lamps (rows x cols LED downlights, one scene light): lit by a few tile lights (spots, one per tile of
  * neighbouring fixtures, at the tile centroid, with the tile's flux), drawn as one instanced mesh of emissive discs.
  */
-export function Lamps({ lamps, geometryKey, exposure }: LampsProps) {
+export function Lamps({ lamps, geometryKey, exposure, fixtures = 'show' }: LampsProps) {
   const maxTextures = useThree((s) => s.gl.capabilities.maxTextures);
   const profile = getPerfProfile();
   const lights = useMemo(() => planRenderLights(lamps, { shadowLamps: shadowLampBudget(profile, maxTextures), gridTiles: profile.gridTiles }), [lamps, maxTextures, profile]);
@@ -61,7 +65,7 @@ export function Lamps({ lamps, geometryKey, exposure }: LampsProps) {
       {lights.map((light) => (
         <RigLight key={light.key} light={light} lampType={lamps.find((l) => l.id === light.lampId)?.type} geometryKey={geometryKey} />
       ))}
-      {lamps.map((lamp) => (lamp.grid ? <GridFixtures key={lamp.id} lamp={lamp} exposure={exposure} /> : lamp.linked ? null : <Fixture key={lamp.id} lamp={lamp} exposure={exposure} />))}
+      {lamps.map((lamp) => (lamp.grid ? <GridFixtures key={lamp.id} lamp={lamp} exposure={exposure} mode={fixtures} /> : lamp.linked ? null : <Fixture key={lamp.id} lamp={lamp} exposure={exposure} mode={fixtures} />))}
     </group>
   );
 }
@@ -154,11 +158,13 @@ function useGlow(lamp: LampSpec, exposure: number): Color {
  * surroundings. On: black with an emissive glow of `1 / exposure`, which the exposure brings back
  * to a constant, fully lit colour whatever the time of day.
  */
-function Fixture({ lamp, exposure }: { lamp: LampSpec; exposure: number }) {
+function Fixture({ lamp, exposure, mode }: { lamp: LampSpec; exposure: number; mode: LampFixtureMode }) {
   const glow = useGlow(lamp, exposure);
   const [x, y, z] = lamp.position;
+  const scale = fixtureScale(mode, lamp);
+  if (!scale) return null;
   return (
-    <mesh name={`fixture:${lamp.id}`} userData={{ lampType: lamp.type }} position={[x, lamp.type === 'point' ? y : y + 0.02, z]} rotation={[0, (lamp.rotation * Math.PI) / 180, 0]} receiveShadow scale={lamp.type === 'area' ? [lamp.width, 1, lamp.depth] : 1} raycast={noRaycast}>
+    <mesh name={`fixture:${lamp.id}`} userData={{ lampType: lamp.type }} position={[x, lamp.type === 'point' ? y : y + 0.02, z]} rotation={[0, (lamp.rotation * Math.PI) / 180, 0]} receiveShadow scale={scale} raycast={noRaycast}>
       {lamp.type === 'point' && <sphereGeometry args={[0.07, 12, 8]} />}
       {lamp.type === 'spot' && <cylinderGeometry args={[0.07, 0.07, 0.04, 16]} />}
       {lamp.type === 'area' && <boxGeometry args={[1, 0.03, 1]} />}
@@ -168,9 +174,10 @@ function Fixture({ lamp, exposure }: { lamp: LampSpec; exposure: number }) {
 }
 
 const MATRIX = new Matrix4();
+const SCALE = new Vector3();
 
 /** The fixtures of a grid: one instanced mesh of emissive downlight discs (one draw call, whatever the count). */
-function GridFixtures({ lamp, exposure }: { lamp: LampSpec; exposure: number }) {
+function GridFixtures({ lamp, exposure, mode }: { lamp: LampSpec; exposure: number; mode: LampFixtureMode }) {
   const glow = useGlow(lamp, exposure);
   const mesh = useRef<InstancedMesh>(null);
   const fixtures = lamp.grid!.fixtures;
@@ -178,11 +185,13 @@ function GridFixtures({ lamp, exposure }: { lamp: LampSpec; exposure: number }) 
   useLayoutEffect(() => {
     const m = mesh.current;
     if (!m) return;
-    fixtures.forEach(([x, y, z], i) => m.setMatrixAt(i, MATRIX.makeTranslation(x, y + 0.02, z)));
+    const k = gridFixtureScale(mode) ?? 1;
+    fixtures.forEach(([x, y, z], i) => m.setMatrixAt(i, MATRIX.makeTranslation(x, y + 0.02, z).scale(SCALE.setScalar(k))));
     m.instanceMatrix.needsUpdate = true;
     m.computeBoundingSphere();
     invalidate();
-  }, [fixtures, invalidate]);
+  }, [fixtures, mode, invalidate]);
+  if (gridFixtureScale(mode) === null) return null;
   return (
     <instancedMesh key={fixtures.length} ref={mesh} name={`fixture:${lamp.id}`} args={[undefined, undefined, fixtures.length]} receiveShadow raycast={noRaycast} frustumCulled={false}>
       <cylinderGeometry args={[0.05, 0.05, 0.03, 12]} />
