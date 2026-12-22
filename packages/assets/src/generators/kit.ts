@@ -507,6 +507,25 @@ export interface FrontsSpec {
   frontMaterial: string;
   /** Share of the height given to the drawers when both are present. */
   drawerShare?: number;
+  /** "frame": each front is a flat panel recessed in a raised 5 cm frame (shaker style); default flat slab. */
+  frontStyle?: 'flat' | 'frame';
+  /** false: no handles (they are sold separately). Default true. */
+  handles?: boolean;
+}
+
+/** One front panel from z0 (back) to z1 (outer face): a slab, or a recessed panel with a raised frame. */
+function frontPanel(kit: Kit, mat: string, style: 'flat' | 'frame' | undefined, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number): void {
+  const b = 0.05;
+  const rec = 0.007;
+  if (style !== 'frame' || x1 - x0 < 3 * b || y1 - y0 < 3 * b) {
+    kit.box(mat, x0, y0, z0, x1, y1, z1);
+    return;
+  }
+  kit.box(mat, x0, y0, z0, x1, y1, z1 - rec); // panel
+  kit.box(mat, x0, y0, z1 - rec, x1, y0 + b, z1, 0); // bottom rail
+  kit.box(mat, x0, y1 - b, z1 - rec, x1, y1, z1, 0); // top rail
+  kit.box(mat, x0, y0 + b, z1 - rec, x0 + b, y1 - b, z1, 0); // stiles
+  kit.box(mat, x1 - b, y0 + b, z1 - rec, x1, y1 - b, z1, 0);
 }
 
 /** Gap between neighbouring fronts. */
@@ -533,9 +552,9 @@ export function addFronts(kit: Kit, s: FrontsSpec): void {
     const each = drawerH / s.drawers;
     for (let i = 0; i < s.drawers; i++) {
       const yb = doorTop + i * each;
-      kit.box(s.frontMaterial, s.x0 + GAP / 2, yb + GAP / 2, zDoor, s.x1 - GAP / 2, yb + each - GAP / 2, s.zFace);
+      frontPanel(kit, s.frontMaterial, s.frontStyle, s.x0 + GAP / 2, yb + GAP / 2, s.x1 - GAP / 2, yb + each - GAP / 2, zDoor, s.zFace);
       const hw = Math.min(0.3, W * 0.5);
-      kit.handle(handleFor(s.frontMaterial), (s.x0 + s.x1) / 2, yb + each / 2, hw, false, s.zFace);
+      if (s.handles !== false) kit.handle(handleFor(s.frontMaterial), (s.x0 + s.x1) / 2, yb + each / 2, hw, false, s.zFace);
     }
   }
   if (s.doors > 0) {
@@ -543,11 +562,11 @@ export function addFronts(kit: Kit, s: FrontsSpec): void {
     const dh = doorTop - s.y0;
     for (let i = 0; i < s.doors; i++) {
       const xa = s.x0 + i * each;
-      kit.box(s.frontMaterial, xa + GAP / 2, s.y0 + GAP / 2, zDoor, xa + each - GAP / 2, doorTop - GAP / 2, s.zFace);
+      frontPanel(kit, s.frontMaterial, s.frontStyle, xa + GAP / 2, s.y0 + GAP / 2, xa + each - GAP / 2, doorTop - GAP / 2, zDoor, s.zFace);
       // Handles meet in pairs: even doors on their right edge, odd doors on their left edge.
       const hx = s.doors === 1 || i % 2 === 0 ? xa + each - 0.04 : xa + 0.04;
       const hh = Math.min(0.3, dh * 0.4);
-      kit.handle(handleFor(s.frontMaterial), hx, s.y0 + dh / 2, hh, true, s.zFace);
+      if (s.handles !== false) kit.handle(handleFor(s.frontMaterial), hx, s.y0 + dh / 2, hh, true, s.zFace);
     }
   }
 }

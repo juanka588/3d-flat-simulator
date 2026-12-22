@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Generator } from '@flat/scene';
 import { ITEM_MATERIALS } from '../materials/item-materials';
-import { FRONT, HANDLE, PANEL, Kit, addFronts, boxAnchors, count, finish, finishMaterial, metres, type Finish } from './kit';
+import { FINISHES, FRONT, HANDLE, PANEL, Kit, addFronts, boxAnchors, count, finish, finishMaterial, metres, type Finish } from './kit';
 
 /** Cabinet-like generators: wardrobe, kitchen base / wall units, sideboard, TV unit, nightstand. */
 
@@ -227,7 +227,12 @@ const islandParams = z.strictObject({
   h: metres('Overall height including the worktop (and the swivel top, which sits flush in it); standard is 0.9.', 0.9, 0.5, 1.2),
   overhang: metres('Worktop overhang at the back (-z) for stools, 0 for none. Clamped so a cabinet at least 0.3 m deep remains.', 0.25, 0, 0.5),
   doors: count('Number of doors side by side below the drawers on the front (+z), 0 for none. They fill the width left of the open bays.', 2, 0, 6),
-  drawers: count('Number of drawers at the top of the front (0 for none).', 0, 0, 5),
+  drawers: count('Drawers on the front (0 for none): stacked at the top, or side by side with drawerLayout "row".', 0, 0, 5),
+  drawerRows: count('With "row": drawers stacked in each unit (2 = two high drawers per unit).', 1, 1, 4),
+  drawerLayout: z.enum(['stacked', 'row']).default('stacked').describe('"stacked" (default): drawers stacked at the top, doors below. "row": drawers side by side across the closed front, full height (doors ignored).'),
+  sideOverhang: metres('Worktop length at one end with no cabinet below (breakfast end); the body is shortened by it, keeping 0.4 m. w stays the overall length. Bays and the swivel stay at the +x end.', 0, 0, 1.2),
+  sideOverhangAt: z.enum(['left', 'right']).default('left').describe('End of sideOverhang: "left" = -x, "right" = +x (rotation 0, fronts face +z). Defaults to "left".'),
+  sideSupport: z.enum(['none', 'leg', 'panel']).default('leg').describe('Under an overhang above 0.5 m: "leg" (two metal legs), "panel" (end panel) or "none". Defaults to "leg".'),
   shelfBays: count('Open shelf bays (three shelves each, about 0.3 m wide) at the right (+x) end of the front, 0 for none.', 0, 0, 3),
   wineBays: count('Wine-rack bays (rows of lying bottles, about 0.3 m wide) at the right (+x) end of the front, after the shelf bays; 0 for none.', 0, 0, 1),
   topLength: metres('Length of a swivel / extendable top that pivots on a post at the right (+x) end of the island and lies on it: aligned with the island at topAngle 0, swung out over the stool side (-z) at 90 to make a dining table. 0 for no swivel top. Typical 1.4-1.8.', 0, 0, 3),
@@ -235,6 +240,12 @@ const islandParams = z.strictObject({
   topAngle: z.number().min(0).max(90).default(0).describe('Swivel angle of the top in degrees, 0-90 (only with topLength > 0): 0 = closed, aligned with the island; 90 = turned square to it as a dining table. Defaults to 0.'),
   led: z.boolean().default(false).describe('A warm LED strip under the worktop, along the stool side (-z), as on bar tables with built-in lighting. Defaults to false.'),
   finish: finish('white'),
+  frontFinish: z.enum([...FINISHES, 'beige']).optional().describe('Finish of the fronts only: a finish value or "beige". Omitted: same as finish.'),
+  frontStyle: z.enum(['flat', 'frame']).default('flat').describe('"flat" slabs or "frame": panel recessed in a raised frame (shaker, HAVSTORP). Defaults to "flat".'),
+  handles: z.boolean().default(true).describe('Bar handles on the fronts. Defaults to true.'),
+  plinthHeight: metres('Leg / kick plate height; 0.08 for METOD legs.', 0.1, 0.03, 0.2),
+  worktopThickness: metres('Worktop thickness; 0.038 with plinthHeight 0.08 and h 0.918 gives a 0.8 m METOD carcass.', 0.04, 0.02, 0.06),
+  worktopFinish: z.enum(['quartz', 'concrete', 'oak', 'light-oak']).default('quartz').describe('Worktop look. Defaults to "quartz".'),
 });
 type IslandParams = z.infer<typeof islandParams>;
 
@@ -270,7 +281,7 @@ function islandExtent(p: IslandParams) {
 
 export const island: Generator<IslandParams> = {
   id: 'island',
-  label: 'Kitchen island with stool overhang (-z); optional shelf / wine bays and a swivel (topAngle) dining top',
+  label: 'Kitchen island: stool overhang (-z), side worktop overhang (-x/+x), drawers or doors, bays, swivel top',
   category: 'kitchen',
   params: islandParams,
   describeParams: (p) => {
@@ -285,49 +296,79 @@ export const island: Generator<IslandParams> = {
     const mat = finishMaterial(f);
     const swivel = p.topLength > 0;
     const over = Math.max(0, Math.min(overhang, d - 0.3));
-    const baseH = 0.1;
-    const topT = 0.04;
+    const baseH = p.plinthHeight;
+    const topT = p.worktopThickness;
+    const topMat = { quartz: ITEM_MATERIALS.worktop, concrete: ITEM_MATERIALS.concreteLight, oak: ITEM_MATERIALS.oak, 'light-oak': ITEM_MATERIALS.oakLight }[p.worktopFinish];
+    const frontMat = p.frontFinish === undefined ? mat : p.frontFinish === 'beige' ? ITEM_MATERIALS.beige : finishMaterial(p.frontFinish);
     const worktopTop = swivel ? h - SWIVEL_T : h;
     const bodyTop = worktopTop - topT;
     const z0 = -d / 2 + over; // back of the cabinet body
+    // Lateral overhang: worktop continues over no cabinet at one end; the body keeps at least 0.4 m.
+    const side = Math.max(0, Math.min(p.sideOverhang, w - 0.4));
+    const left = p.sideOverhangAt === 'left';
+    const bx0 = left ? -w / 2 + side : -w / 2; // body (cabinet) extent along x
+    const bx1 = left ? w / 2 : w / 2 - side;
     const zFace = d / 2 - HANDLE;
     // Open bays (shelves, wine rack) take the right end of the front; the doors keep at least 0.4 m.
-    const nBays = Math.min(p.shelfBays + p.wineBays, Math.max(0, Math.floor((w - 0.4) / 0.2)));
-    const bayW = nBays > 0 ? Math.min(0.34, (w - 0.4) / nBays) : 0;
-    const xb = w / 2 - nBays * bayW; // right edge of the closed part
+    const nBays = Math.min(p.shelfBays + p.wineBays, Math.max(0, Math.floor((bx1 - bx0 - 0.4) / 0.2)));
+    const bayW = nBays > 0 ? Math.min(0.34, (bx1 - bx0 - 0.4) / nBays) : 0;
+    const xb = bx1 - nBays * bayW; // right edge of the closed part
     const nShelf = Math.min(p.shelfBays, nBays);
-    const zBodyFront = doors + drawers === 0 ? d / 2 : zFace - FRONT;
-    kit.box(ITEM_MATERIALS.dark, -w / 2, 0, z0 + 0.02, w / 2, baseH, zBodyFront - 0.03);
-    kit.box(mat, -w / 2, baseH, z0, xb, bodyTop, zBodyFront);
+    const zBodyFront = (p.drawerLayout === 'row' ? 0 : doors) + drawers === 0 ? d / 2 : zFace - FRONT;
+    kit.box(ITEM_MATERIALS.dark, bx0, 0, z0 + 0.02, bx1, baseH, zBodyFront - 0.03);
+    kit.box(mat, bx0, baseH, z0, xb, bodyTop, zBodyFront);
     // End panels carry the overhang.
     if (over > 0.05) {
-      const t = Math.min(0.03, w / 10);
-      kit.box(mat, -w / 2, baseH, -d / 2, -w / 2 + t, bodyTop, z0);
-      kit.box(mat, w / 2 - t, baseH, -d / 2, w / 2, bodyTop, z0);
+      const t = Math.min(0.03, (bx1 - bx0) / 10);
+      kit.box(mat, bx0, baseH, -d / 2, bx0 + t, bodyTop, z0);
+      kit.box(mat, bx1 - t, baseH, -d / 2, bx1, bodyTop, z0);
     }
-    kit.box(ITEM_MATERIALS.worktop, -w / 2, bodyTop, -d / 2, w / 2, worktopTop, d / 2);
+    // Support under a long lateral overhang, at its outer end.
+    if (side > 0.5 && p.sideSupport !== 'none') {
+      const xo = left ? -w / 2 : w / 2; // outer end
+      const sgn = left ? 1 : -1; // towards the body
+      if (p.sideSupport === 'panel') {
+        const x = xo + sgn * 0.03;
+        kit.box(mat, Math.min(x, x + sgn * 0.025), 0, -d / 2 + 0.05, Math.max(x, x + sgn * 0.025), bodyTop, d / 2 - 0.05);
+      } else {
+        const lt = 0.05;
+        const xa = xo + sgn * 0.04;
+        for (const z of [-d / 2 + 0.06, d / 2 - 0.06]) {
+          kit.box(ITEM_MATERIALS.metal, Math.min(xa, xa + sgn * lt), 0, z - lt / 2, Math.max(xa, xa + sgn * lt), bodyTop, z + lt / 2);
+        }
+      }
+    }
+    kit.box(topMat, -w / 2, bodyTop, -d / 2, w / 2, worktopTop, d / 2);
     // LED strip: a thin warm line under the worktop, just inside its stool-side edge (under the overhang, or on the body's back when there is none)
     if (p.led) {
       const zs = over > 0.05 ? -d / 2 + 0.03 : z0 + 0.01;
       kit.box(ITEM_MATERIALS.ledStrip, -w / 2 + 0.04, bodyTop - 0.012, zs, w / 2 - 0.04, bodyTop, zs + 0.014, 0);
     }
-    addFronts(kit, { x0: -w / 2, x1: xb, y0: baseH, y1: bodyTop, zFace, doors, drawers, frontMaterial: mat });
+    if (p.drawerLayout === 'row' && drawers > 0) {
+      // side-by-side full-height drawer units across the closed front
+      const each = (xb - bx0) / drawers;
+      for (let i = 0; i < drawers; i++) {
+        addFronts(kit, { x0: bx0 + i * each, x1: bx0 + (i + 1) * each, y0: baseH, y1: bodyTop, zFace, doors: 0, drawers: p.drawerRows, frontMaterial: frontMat, frontStyle: p.frontStyle, handles: p.handles });
+      }
+    } else {
+      addFronts(kit, { x0: bx0, x1: xb, y0: baseH, y1: bodyTop, zFace, doors, drawers, frontMaterial: frontMat, frontStyle: p.frontStyle, handles: p.handles });
+    }
 
     // Open bays: a shell of 18 mm panels, then shelves or bottle rows in each bay.
     if (nBays > 0) {
       const t = PANEL;
       const yIn0 = baseH + t;
       const yIn1 = bodyTop - t;
-      kit.box(mat, xb, baseH, z0, w / 2, bodyTop, z0 + t); // back
-      kit.box(mat, xb, baseH, z0 + t, w / 2, yIn0, zBodyFront); // bottom
-      kit.box(mat, xb, yIn1, z0 + t, w / 2, bodyTop, zBodyFront); // top
+      kit.box(mat, xb, baseH, z0, bx1, bodyTop, z0 + t); // back
+      kit.box(mat, xb, baseH, z0 + t, bx1, yIn0, zBodyFront); // bottom
+      kit.box(mat, xb, yIn1, z0 + t, bx1, bodyTop, zBodyFront); // top
       for (let i = 0; i <= nBays; i++) {
-        const x = i === nBays ? w / 2 - t : xb + i * bayW;
+        const x = i === nBays ? bx1 - t : xb + i * bayW;
         kit.box(mat, x, yIn0, z0 + t, x + t, yIn1, zBodyFront); // dividers and the end panel
       }
       for (let i = 0; i < nBays; i++) {
         const a = xb + i * bayW + t;
-        const b = i === nBays - 1 ? w / 2 - t : xb + (i + 1) * bayW;
+        const b = i === nBays - 1 ? bx1 - t : xb + (i + 1) * bayW;
         if (i < nShelf) {
           for (let k = 1; k <= 3; k++) {
             const y = yIn0 + ((yIn1 - yIn0) * k) / 4;
@@ -358,7 +399,7 @@ export const island: Generator<IslandParams> = {
     // Swivel top: lies on the worktop, pivots on a post at the right end; its far end gets two legs once it is clear of the island.
     if (swivel) {
       const { tw, len, px, phi, world } = swivelTop(p);
-      kit.yawBox(ITEM_MATERIALS.worktop, px, 0, phi, -tw / 2, worktopTop, -tw / 2, len - tw / 2, h, tw / 2);
+      kit.yawBox(topMat, px, 0, phi, -tw / 2, worktopTop, -tw / 2, len - tw / 2, h, tw / 2);
       const legT = 0.05;
       const clear = (x: number, z: number) => x - legT > w / 2 + 0.01 || x + legT < -w / 2 - 0.01 || z - legT > d / 2 + 0.01 || z + legT < -d / 2 - 0.01;
       const lxLeg = len - tw / 2 - 0.06;

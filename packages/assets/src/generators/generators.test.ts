@@ -13,7 +13,7 @@ import { assertGeneratorsRegistered, registerGenerators } from '../register';
 
 const MAX_TRIANGLES = 3000;
 /** Carcass, fronts or ceramic, the dark reveal behind the fronts, metal fittings and one more (worktop, glass). */
-const MAX_MATERIALS = 6; // the sink unit with a black bowl, a concrete worktop and a mixer has five; an island with a wine rack, handles and an LED strip six
+const MAX_MATERIALS = 7; // a sink unit has five; an island with a wine rack, handles, an LED strip, beige fronts and an oak top seven
 const MM = 1e-3;
 
 function bbox(mesh: MeshData) {

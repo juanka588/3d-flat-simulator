@@ -62,6 +62,8 @@ export const ITEM_MATERIALS = {
   crystal: 'builtin:furniture-crystal',
   /** Medium-light grey matt lacquer (sliding wardrobe doors). */
   greyMatte: 'builtin:furniture-grey-matte',
+  /** Beige painted fibreboard (shaker-style kitchen fronts). */
+  beige: 'builtin:furniture-beige',
   /** Clear glass pane (bath screen): very transparent, casts no shadow and is left out of the probe occluders. */
   glassClear: 'builtin:furniture-glass-clear',
   /** Anodised aluminium profile (grey, satin). */
@@ -210,6 +212,7 @@ const BASE_SPECS: Readonly<Record<(typeof ITEM_MATERIALS)[keyof typeof ITEM_MATE
   'builtin:furniture-chrome': { color: '#d9dce0', roughness: 0.08, metalness: 1 },
   'builtin:furniture-crystal': { color: '#dfe3e6', roughness: 0.1, metalness: 0.55 },
   'builtin:furniture-grey-matte': { color: '#b3b4b2', roughness: 0.85, metalness: 0 },
+  'builtin:furniture-beige': { color: '#cdbfa6', roughness: 0.6, metalness: 0 },
   'builtin:furniture-glass-clear': { color: '#d3e6e8', roughness: 0.04, metalness: 0, opacity: 0.16 },
   // No environment map in software GL: a light grey base with a little metal sheen, never a black full-metal.
   'builtin:furniture-aluminium': { color: '#c4c7ca', roughness: 0.35, metalness: 0.2 },
