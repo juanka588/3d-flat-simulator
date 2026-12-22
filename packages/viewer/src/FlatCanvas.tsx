@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { BUILTIN_MATERIALS, buildElectricalMarkers, withElectricalDetails } from '@flat/scene';
 import { DoubleSide } from 'three';
@@ -14,7 +14,6 @@ import { buildingFraming } from './building-framing';
 import { CompassDriver, CompassOverlay } from './Compass';
 import { SelectionHighlight } from './SelectionHighlight';
 import { StructuralOverlay } from './StructuralOverlay';
-import { PlanMeasures } from './PlanMeasures';
 import { ShellMesh, CLICK_DRAG_TOLERANCE_PX } from './ShellMesh';
 import { ItemsMesh, useItemModels } from './ItemsMesh';
 import { HoverPicker } from './Hover';
@@ -40,7 +39,6 @@ import { computeLighting, resolveLamps, roomLampBounce } from './lighting';
 import { sceneKey } from './scene-identity';
 import { applyLiveState, liveLampOverrides } from '@flat/scene/live';
 import type { LiveState } from '@flat/scene/live';
-import { LiveLayer } from './LiveLayer';
 import { contextReach } from './sun-bounds';
 import type { Selection, ViewState } from './view-types';
 import { ViewerGuard } from './ViewerGuard';
@@ -48,6 +46,11 @@ import { shouldInjectFault, useViewerHealth } from './viewer-health';
 import { checkWebGl2 } from './gl-debug';
 import { GlHealth } from './GlHealth';
 import { GlDebugOverlay, NoWebGl } from './GlDebugOverlay';
+
+// The top-view measures and the live-state overlay bring drei's Html and the Line2 stack; the design views need neither,
+// so they load the first time they are shown (each behind its own Suspense: nothing else waits for them).
+const PlanMeasures = lazy(() => import('./PlanMeasures').then((m) => ({ default: m.PlanMeasures })));
+const LiveLayer = lazy(() => import('./LiveLayer').then((m) => ({ default: m.LiveLayer })));
 
 /**
  * Props of the 3D viewer. Everything the host app and the viewer say to each other goes through them: the viewer reads no
@@ -172,8 +175,16 @@ function FlatCanvasInner({ scene, view: viewProp, liveState, highlight, showStru
           {(sc) => <Shell scene={sc} view={view} highlight={highlight} onSelect={onSelect} onHover={onHover} />}
         </ViewerGuard>
         {view.mode === 'top' && showStructural && <StructuralOverlay scene={scene} />}
-        {view.mode === 'top' && view.showMeasures === true && <PlanMeasures scene={scene} selection={view.selection} />}
-        {overlay && <LiveLayer scene={scene} overlay={overlay} highlight={highlight} />}
+        {view.mode === 'top' && view.showMeasures === true && (
+          <Suspense fallback={null}>
+            <PlanMeasures scene={scene} selection={view.selection} />
+          </Suspense>
+        )}
+        {overlay && (
+          <Suspense fallback={null}>
+            <LiveLayer scene={scene} overlay={overlay} highlight={highlight} />
+          </Suspense>
+        )}
         {overlays}
         {view.mode === 'walk' ? (
           <WalkControls key={`walk:${sceneKey(scene)}`} scene={scene} start={placement} onEnd={onWalkEnd} personHeightCm={view.personHeightCm} onExit={onExitWalk ?? noop} pose={view.camera?.mode === 'walk' ? view.camera : undefined} onUserCamera={onUserCamera} isManualClock={isManualClock} acceptsKey={acceptsKey} keyTarget={keyTarget} />
