@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server';
+import { readdirSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApp } from './app';
@@ -18,13 +19,25 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
+/** The personal models folder exists and holds at least one model folder (an empty folder adds no provider chip). */
+function hasPersonalModels(dir: string): boolean {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).some((e) => e.isDirectory());
+  } catch {
+    return false;
+  }
+}
+
 export async function startServer(config: ServerConfig, options: { providers?: ProviderRegistry } = {}): Promise<RunningServer> {
   const secrets = createSecrets(process.env, readEnvFile(config.envLocalFile));
   const store = await SceneStore.open(config);
   // FLAT_PROVIDERS empty (default): no provider module is imported.
   // The local catalogue (if you built one) is searched first; it is data on disk, not provider code, so nothing is imported or fetched for it.
   const local = options.providers || !config.localCatalogDir ? undefined : await openLocalCatalog(config.localCatalogDir, { log: config.log });
-  const providers = options.providers ?? (await createProviderRegistry({ enabled: config.providers, log: config.log, secrets, ...(local ? { local } : {}) }));
+  // The personal provider reads local files only (no network): enabled when the folder exists. It is a folder you made, not provider code from a shop.
+  const personal = config.personalModelsDir && hasPersonalModels(config.personalModelsDir) ? config.personalModelsDir : undefined;
+  const enabled = personal && !config.providers.includes('personal') ? [...config.providers, 'personal'] : config.providers;
+  const providers = options.providers ?? (await createProviderRegistry({ enabled, log: config.log, secrets, ...(local ? { local } : {}), ...(personal ? { personalDir: personal } : {}) }));
   const app = createApp(store, config, providers, { redact: secrets.redact });
   const server = await new Promise<Server>((resolve, reject) => {
     const s = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () => resolve(s as Server));

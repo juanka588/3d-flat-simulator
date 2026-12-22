@@ -1,4 +1,5 @@
 import {
+  PERSONAL_PROVIDER_ID,
   formatProductId,
   parseProductId,
   type ProviderErrorCode,
@@ -56,6 +57,8 @@ export interface RegistryOptions {
   lookup?: (hostname: string) => Promise<string[]>;
   log?: (level: 'info' | 'warn' | 'error', message: string) => void;
   secrets?: Secrets;
+  /** The `personal-models` folder read by the `personal` provider (enabled by listing `personal` in `enabled`). */
+  personalDir?: string;
   /** Replace or add provider constructors (tests). */
   factories?: Record<string, Loader>;
   cache?: { maxTotalBytes?: number; maxEntryBytes?: number };
@@ -99,7 +102,12 @@ function score(rec: ProductRecord, tokens: string[]): number {
  */
 export async function createProviderRegistry(opts: RegistryOptions): Promise<LiveRegistry> {
   const log = (level: 'info' | 'warn' | 'error', m: string) => opts.log?.(level, (opts.secrets ?? createSecrets({})).redact(m));
-  const loaders = { ...LOADERS, ...opts.factories };
+  const personalDir = opts.personalDir;
+  const loaders: Record<string, Loader> = {
+    ...LOADERS,
+    ...(personalDir ? { [PERSONAL_PROVIDER_ID]: async () => (await import('./personal')).createPersonalProvider({ dir: personalDir, ...(opts.clock ? { now: () => opts.clock!.now() } : {}) }) } : {}),
+    ...opts.factories,
+  };
   const providers = new Map<string, ProductProvider>();
   for (const id of new Set(opts.enabled.map((s) => s.trim()).filter(Boolean))) {
     const load = loaders[id];
@@ -199,6 +207,7 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
     productSource(productId) {
       const ref = parseProductId(productId);
       if (local && ref && ref.provider === LOCAL_FOR && local.get(ref.sku)) return { source: 'local' as const, stale: local.isStale(ref.sku) };
+      if (ref?.provider === PERSONAL_PROVIDER_ID) return { source: 'personal' as const, stale: false };
       return { source: 'live' as const, stale: false };
     },
 
@@ -259,15 +268,15 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
             if (!p.capabilities.search) throw new ProviderError('provider_disabled', `${p.id} has no search; paste a product URL instead`);
             const key = `search\0${p.id}\0${query.trim().toLowerCase()}\0${JSON.stringify(rest)}`;
             // A partial answer (the rest of the pages is still being read in the background) is not cached: asking again gets more.
-            const cached = cache.get<ProductRecord[]>(key);
+            const cached = p.onDisk ? undefined : cache.get<ProductRecord[]>(key);
             const recs =
               cached ??
               (await once(key, async () => {
                 const found = await p.search(query, rest, s.ctx!);
-                if (!isPartial(found)) cache.set(key, found, TTL_SEARCH_MS, 4096 * (found.length + 1));
+                if (!isPartial(found) && !p.onDisk) cache.set(key, found, TTL_SEARCH_MS, 4096 * (found.length + 1));
                 return found;
               }));
-            for (const r of recs) rememberRecord(r);
+            if (!p.onDisk) for (const r of recs) rememberRecord(r);
             lists.push({ rank: i, recs, tier: 1 });
             const warnings = warningsOf(recs);
             statuses.push({ provider: p.id, ok: true, ...(warnings.length ? { message: warnings.join('; ').slice(0, 300) } : {}) });
@@ -306,7 +315,7 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
       const stale = new Set<string>();
       for (const r of top) {
         const id = productIdOf(r.rec);
-        sources.set(id, r.tier === 0 ? 'local' : 'live');
+        sources.set(id, r.tier === 0 ? 'local' : r.rec.provider === PERSONAL_PROVIDER_ID ? 'personal' : 'live');
         if (r.tier === 0 && local!.isStale(r.rec.sku)) stale.add(id);
       }
       return { records, statuses, truncated: ranked.length > rest.limit || full, sources, stale };
@@ -324,6 +333,7 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
         }
       }
       const s = slotFor(ref.provider);
+      if (s.provider.onDisk) return s.provider.get(ref.sku, s.ctx);
       const key = `rec\0${formatProductId(ref)}`;
       return cache.flight(key, TTL_PRODUCT_MS, () => s.provider.get(ref.sku, s.ctx), () => 4096);
     },
@@ -361,6 +371,7 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
       const s = slotFor(ref.provider);
       const p = s.provider;
       if (!p.capabilities.model3d || !p.fetchModel) throw new ProviderError('model_unavailable', `${p.id} has no 3D models`);
+      if (p.onDisk) return streamOf(await readModel(await p.fetchModel(ref.sku, s.ctx), cache.maxEntryBytes), 'model/gltf-binary');
       const key = `glb\0${formatProductId(ref)}`;
       const bytes = await cache.flight(
         key,
@@ -377,7 +388,7 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
         if (ref && local && ref.provider === LOCAL_FOR && local.get(ref.sku)) continue; // already on disk
         const slot = ref ? slots.get(ref.provider) : undefined;
         const p = slot?.provider;
-        if (!ref || !slot || !p || !slot.ctx || !p.capabilities.model3d || !p.fetchModel) continue;
+        if (!ref || !slot || !p || !slot.ctx || p.onDisk || !p.capabilities.model3d || !p.fetchModel) continue;
         const key = `glb\0${formatProductId(ref)}`;
         if (cache.get(key) !== undefined) continue;
         const ctx = slot.ctx.background ?? slot.ctx;
@@ -434,6 +445,12 @@ function assembleRegistry(opts: RegistryOptions, providers: ReadonlyMap<string, 
       }
       const s = slotFor(ref.provider);
       const p = s.provider;
+      if (p.onDisk) {
+        const data = await p.readPhoto?.(ref.sku);
+        const contentType = data ? sniffImage(data) : undefined;
+        if (data && contentType) return { data, contentType };
+        throw new ProviderError('product_not_found', `${productId} has no photo`);
+      }
       if (!p.fetchPhoto) throw new ProviderError('product_not_found', `${p.id} has no product photos`);
       return cache.flight(
         `photo\0${formatProductId(ref)}`,

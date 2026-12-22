@@ -84,6 +84,10 @@ export interface ProductProvider {
   readonly personalUseOnly: boolean;
   /** Short user-facing note shown in the provider list. */
   readonly note?: string;
+  /** Reads local files only (no network): the registry then caches nothing (records, GLB, photo), so an edited model shows on the next request. */
+  readonly onDisk?: boolean;
+  /** Only with `onDisk`: the product photo bytes of `sku` (raster image), or undefined. */
+  readPhoto?(sku: string): Promise<Uint8Array | undefined>;
   /** Records for a text query, best first, at most `opts.limit`. */
   search(query: string, opts: SearchOptions, ctx: ProviderContext): Promise<ProductRecord[]>;
   /** One product by SKU. Throws `product_not_found`. */

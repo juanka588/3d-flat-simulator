@@ -89,3 +89,7 @@ Prefer small recorded fixtures with the fields you parse over full pages (a page
 - [ ] `personalUseOnly: true` when the terms restrict use; `note` says so in a sentence.
 - [ ] Nothing is cached on disk and nothing is served from Pages.
 - [ ] `node scripts/ci/check-no-retailer.mjs --worktree` is clean.
+
+## The `personal` provider (no network)
+
+`personal.ts` reads the gitignored `apps/server/local-assets/personal-models/<id>/` (`model.glb`, `meta.json`, optional `thumb.webp`) and is enabled by the server when that folder exists (not through `FLAT_PROVIDERS`). `onDisk: true` makes the registry cache nothing for it and read its photo through `readPhoto`. Its records carry `url: local:personal/<id>`. See `docs/personal-models.md`.

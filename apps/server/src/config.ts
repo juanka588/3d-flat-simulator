@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
@@ -13,6 +14,8 @@ export interface ServerConfig {
   localAssetsDir: string;
   /** The local product catalogue built by `pnpm catalog:build` (gitignored, personal use): searched before any live provider. `FLAT_LOCAL_CATALOG=off` ignores it. */
   localCatalogDir: string | null;
+  /** The personal models folder (gitignored, personal use): `<id>/model.glb` + `meta.json`. Read by the `personal` provider, which is enabled when the folder exists. `FLAT_PERSONAL_MODELS=off` ignores it. */
+  personalModelsDir: string | null;
   allowedOrigins: string[];
   /** Extra `Host` names accepted besides loopback (needed for `HOST=0.0.0.0` LAN mode). */
   allowedHosts: string[];
@@ -49,6 +52,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     localAssetsDir: env.LOCAL_ASSETS_DIR || here('../local-assets/3d-future'),
     // Unit tests never pick up the catalogue you built (they would see your products); pass LOCAL_CATALOG_DIR to test with one.
     localCatalogDir: /^(off|0|false|none)$/i.test(env.FLAT_LOCAL_CATALOG ?? '') || (process.env.VITEST && !env.LOCAL_CATALOG_DIR) ? null : env.LOCAL_CATALOG_DIR || here('../local-assets/ikea-fr'),
+    // Next to the 3D-FUTURE pack (so a temp LOCAL_ASSETS_DIR=<x>/local-assets/3d-future moves it too); PERSONAL_MODELS_DIR wins. Unit tests ignore your own folder.
+    personalModelsDir: /^(off|0|false|none)$/i.test(env.FLAT_PERSONAL_MODELS ?? '') || (process.env.VITEST && !env.PERSONAL_MODELS_DIR) ? null : env.PERSONAL_MODELS_DIR || join(dirname(env.LOCAL_ASSETS_DIR || here('../local-assets/3d-future')), 'personal-models'),
     allowedOrigins: (env.ALLOWED_ORIGINS ?? DEFAULT_ORIGINS.join(','))
       .split(',')
       .map((s) => s.trim())
