@@ -32,3 +32,9 @@ Chosen because it is the least invasive: the field stays required and a string, 
 
 `item.place` with `productRef { provider: 'personal', sku: '<id>' }`, `mesh { kind: 'provider' }`, `product` snapshot (`url: "local:personal/<id>"`) and dims from `meta.json`; the MCP `place_item` / the web "Add to room" do all of it from the product id `personal:<id>`.
 The viewer loads the GLB from `modelOrigin` like any provider model; without a server (Pages, another machine, an embed without `model-origin`) the item falls back to the category stand-in at the same dims.
+
+## Publishing a personal model as own work
+
+A model you made yourself (photo-referenced, logo-free, procedural or flat-colour materials) can be published to the public library as a CC0 "inspiration" model under a generic, brand-free id and name, so the viewer
+can use it as a lookalike on the static site: `node scripts/models/own.mjs import <model.glb> <generic_slug>`, a `source.kind: "own"` entry in `scripts/models/manifest-hd.json`, then `node scripts/models/build-hd.mjs --own-only`.
+The live scene keeps using the `personal:` ids; the published copy is separate (`own:<slug>`). Never for a model derived from a retailer's own 3D file. Details: `.claude/skills/model-product/SKILL.md`, section 0.

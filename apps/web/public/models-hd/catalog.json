@@ -1,5 +1,1091 @@
 [
   {
+    "id": "own:air_fryer_6_7l",
+    "name": "Air fryer 6.7 L",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Air fryer 6.7 L\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.293,
+      "d": 0.388,
+      "h": 0.289
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "air_fryer_6_7l.glb",
+    "thumb": "thumbs/air_fryer_6_7l.webp",
+    "thumbSha256": "f08a592bb1a14c1eb59afd4805709ae45d0b20daf31f91da2dfea05fa114db75",
+    "provider": "own",
+    "sourceId": "air_fryer_6_7l",
+    "author": "3d-flat-simulator project",
+    "sha256": "dcb4520133d7daac752af22c67cb3d9fe3e527c77622527c567d750609d0a66a",
+    "bytes": 27772,
+    "triangles": 3832,
+    "materials": 5,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 3832
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/air_fryer_6_7l.glb",
+      "sourceSha256": "ffe5deed273ffbb98b179796b107203b080f4a90b9335422c5d153c6a75019ff",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:blender_countertop",
+    "name": "Countertop blender",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Countertop blender\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "blender",
+      "black",
+      "steel"
+    ],
+    "nativeDims": {
+      "w": 0.196,
+      "d": 0.194,
+      "h": 0.455
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "blender_countertop.glb",
+    "thumb": "thumbs/blender_countertop.webp",
+    "thumbSha256": "fd734c06e7f77250b127095e94a185aaef4f6a201bec1beada2c72a0cc049b5d",
+    "provider": "own",
+    "sourceId": "blender_countertop",
+    "author": "3d-flat-simulator project",
+    "sha256": "f680a4b788f8f434db73c871a0c595818b22af60eb3eaa097477e41aec925cf8",
+    "bytes": 27684,
+    "triangles": 2452,
+    "materials": 8,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 2452
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/blender_countertop.glb",
+      "sourceSha256": "3c89ff21c0cfebd9da69f9cd072a8db1ab441f4f462f2f933cdcf495d2e5ebb7",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:built_in_microwave_60",
+    "name": "Built-in microwave 60 x 38",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Built-in microwave 60 x 38\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "microwave",
+      "black glass"
+    ],
+    "nativeDims": {
+      "w": 0.594,
+      "d": 0.388,
+      "h": 0.382
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "built_in_microwave_60.glb",
+    "thumb": "thumbs/built_in_microwave_60.webp",
+    "thumbSha256": "898a77058e9fdc609de4e1244a1568fb62f4b63d3fa3dd6f867a19199cf82320",
+    "provider": "own",
+    "sourceId": "built_in_microwave_60",
+    "author": "3d-flat-simulator project",
+    "sha256": "2b0441b1c1c1ce04dcc1814e1a7f25711ce2ddd94e9f01d3e1ef5b9ed7a53f2a",
+    "bytes": 25076,
+    "triangles": 3000,
+    "materials": 7,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 3000
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/built_in_microwave_60.glb",
+      "sourceSha256": "0cb296a0a2fefaca2f6b324955cb887ec245b3644b44ae4b084b38f84b8e3398",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:built_in_oven_60",
+    "name": "Built-in oven 60",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Built-in oven 60\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "oven",
+      "black glass",
+      "steel"
+    ],
+    "nativeDims": {
+      "w": 0.594,
+      "d": 0.548,
+      "h": 0.595
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "built_in_oven_60.glb",
+    "thumb": "thumbs/built_in_oven_60.webp",
+    "thumbSha256": "5dbd1319db9008dce0e6568c587a7ddad5b4b78fdc5aa98d4318f7b93f600571",
+    "provider": "own",
+    "sourceId": "built_in_oven_60",
+    "author": "3d-flat-simulator project",
+    "sha256": "ddf9e77cd0a58b4bdb124e42469f14d11ce3db1462cf8343029b10bd92159cfa",
+    "bytes": 29736,
+    "triangles": 3676,
+    "materials": 7,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 3676
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/built_in_oven_60.glb",
+      "sourceSha256": "3a151b070df350a3ec1a419496ad003d82b9c3d037b8946d3556a3b2dd8e9473",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:game_console_tower",
+    "name": "Tower game console",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Tower game console\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "decor",
+    "styleTags": [
+      "modern",
+      "electronics",
+      "gaming",
+      "white",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.104,
+      "d": 0.26,
+      "h": 0.39
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "game_console_tower.glb",
+    "thumb": "thumbs/game_console_tower.webp",
+    "thumbSha256": "820eae94a27d42fe19970b5e56a0fe43d70584db4c393542bfc54d381c8fa2a5",
+    "provider": "own",
+    "sourceId": "game_console_tower",
+    "author": "3d-flat-simulator project",
+    "sha256": "3864b50d99e159b0138775b55bb31babbca8d111348dcc28a1e10ba6bd6adbc2",
+    "bytes": 18404,
+    "triangles": 1468,
+    "materials": 7,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 1468
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/game_console_tower.glb",
+      "sourceSha256": "86224dc8f797a777c8fae5dad7ff16e326b884b265e7a6182fcc36e5abe486eb",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:handheld_console_dock",
+    "name": "Handheld console in dock",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Handheld console in dock\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "decor",
+    "styleTags": [
+      "modern",
+      "electronics",
+      "gaming",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.239,
+      "d": 0.054,
+      "h": 0.107
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "handheld_console_dock.glb",
+    "thumb": "thumbs/handheld_console_dock.webp",
+    "thumbSha256": "8710030ac1269cb10afbcf53f8b86d49692cc9ca5f5984ad56245262f85290eb",
+    "provider": "own",
+    "sourceId": "handheld_console_dock",
+    "author": "3d-flat-simulator project",
+    "sha256": "aa8e158ef2df813297983440216ccf730f8494a4e7d7c65dbb1b9d15a5367a4d",
+    "bytes": 37880,
+    "triangles": 4600,
+    "materials": 10,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 4600
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/handheld_console_dock.glb",
+      "sourceSha256": "99333a0e832968dcf204e3b43d2380535b3644b1e6641ca790b74c9bba84c246",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:kettle_steel_1_7l",
+    "name": "Stainless kettle 1.7 L",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Stainless kettle 1.7 L\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "kettle",
+      "steel"
+    ],
+    "nativeDims": {
+      "w": 0.225,
+      "d": 0.155,
+      "h": 0.243
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "kettle_steel_1_7l.glb",
+    "thumb": "thumbs/kettle_steel_1_7l.webp",
+    "thumbSha256": "53037b5d7d11b5b36070ab049f7a47b8e694f6ef30643ec92387454731ec7850",
+    "provider": "own",
+    "sourceId": "kettle_steel_1_7l",
+    "author": "3d-flat-simulator project",
+    "sha256": "97c49f1ec8f8338f6b1fdfeb4d87285fb981baada3536ad43118905667d1c314",
+    "bytes": 15560,
+    "triangles": 1744,
+    "materials": 3,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 1744
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/kettle_steel_1_7l.glb",
+      "sourceSha256": "d32595bc02dd812d72cdd58d6e12384656d3b7274126db7121af6fc59dc33864",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:monitor_27in_vesa",
+    "name": "27-inch monitor (VESA)",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"27-inch monitor (VESA)\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "electronics",
+      "monitor",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.611,
+      "d": 0.051,
+      "h": 0.362
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "monitor_27in_vesa.glb",
+    "thumb": "thumbs/monitor_27in_vesa.webp",
+    "thumbSha256": "b0c62511140e06b455e91868eb7ffb13598238a2a11f2111910f39e91dff88f9",
+    "provider": "own",
+    "sourceId": "monitor_27in_vesa",
+    "author": "3d-flat-simulator project",
+    "sha256": "f3bae7118458d5637e734075ac1de0880efb4a17fc4e9491aa49b72c16fba7d7",
+    "bytes": 16420,
+    "triangles": 1584,
+    "materials": 6,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 1584
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/monitor_27in_vesa.glb",
+      "sourceSha256": "3d16f1276404c4dab60e458f894a2ea482852e74990364db44cda6683af85ad6",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:panini_press",
+    "name": "Panini / contact grill",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Panini / contact grill\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.39,
+      "d": 0.34,
+      "h": 0.125
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "panini_press.glb",
+    "thumb": "thumbs/panini_press.webp",
+    "thumbSha256": "2ed08da95a738557615d3f9f7c80482e8cfc10f9a2c83d72105706a5504ab773",
+    "provider": "own",
+    "sourceId": "panini_press",
+    "author": "3d-flat-simulator project",
+    "sha256": "fcc9baf8fadcd92da3d6cc4cabc9b7ad2be19e8abc19f72d8643f060a53c1ea3",
+    "bytes": 42980,
+    "triangles": 4272,
+    "materials": 7,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 4272
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/panini_press.glb",
+      "sourceSha256": "b4503ae114f12ebc442c1bb81d0d585917b6727afee444c4a904bbce1103eec0",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:projector_compact",
+    "name": "Compact home projector",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Compact home projector\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "decor",
+    "styleTags": [
+      "modern",
+      "electronics",
+      "projector",
+      "grey"
+    ],
+    "nativeDims": {
+      "w": 0.285,
+      "d": 0.28,
+      "h": 0.118
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "projector_compact.glb",
+    "thumb": "thumbs/projector_compact.webp",
+    "thumbSha256": "eed4fe27c1b7dc82519aec9548c6c77d26da64c893fe855dbf82d934c8a28d33",
+    "provider": "own",
+    "sourceId": "projector_compact",
+    "author": "3d-flat-simulator project",
+    "sha256": "0898d8208ca2af415467eeadfd4329bcad30e8da8c783b269a06f761d19f659b",
+    "bytes": 59948,
+    "triangles": 7892,
+    "materials": 8,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 7892
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/projector_compact.glb",
+      "sourceSha256": "319ab645bfedbef87a5b9a717291e908d7a7cb3ead26c20c227e62acbf2d4123",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:rice_cooker_1l",
+    "name": "Rice cooker 1 L",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Rice cooker 1 L\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "steel",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.21,
+      "d": 0.222,
+      "h": 0.23
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "rice_cooker_1l.glb",
+    "thumb": "thumbs/rice_cooker_1l.webp",
+    "thumbSha256": "bfd226ea7cc779a9a7f9041094f03f6244f7fadeb2d94ba782e696200a536d7e",
+    "provider": "own",
+    "sourceId": "rice_cooker_1l",
+    "author": "3d-flat-simulator project",
+    "sha256": "dd8f46aff26f44bd1a1e7e6d5c908ebfe1dae868f992722671120e49a2bc6663",
+    "bytes": 25516,
+    "triangles": 2524,
+    "materials": 6,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 2524
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/rice_cooker_1l.glb",
+      "sourceSha256": "5f5d2409e24da74eb91f26ab303c97ba537123b418a1d5c5933b6285ba0cd9bb",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:smart_display_7in",
+    "name": "7-inch smart display",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"7-inch smart display\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "decor",
+    "styleTags": [
+      "modern",
+      "electronics",
+      "smart home",
+      "charcoal",
+      "fabric"
+    ],
+    "nativeDims": {
+      "w": 0.177,
+      "d": 0.067,
+      "h": 0.12
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "smart_display_7in.glb",
+    "thumb": "thumbs/smart_display_7in.webp",
+    "thumbSha256": "c3f6a46709f03fb527c4898966722cb4ca3297c295ebca384f2ded408a0341a6",
+    "provider": "own",
+    "sourceId": "smart_display_7in",
+    "author": "3d-flat-simulator project",
+    "sha256": "be0a5b36e61ce9ab35db4cf4f7adc334cfe2574ccf574d07418d796437d602a4",
+    "bytes": 17196,
+    "triangles": 1248,
+    "materials": 7,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 1248
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/smart_display_7in.glb",
+      "sourceSha256": "f1fe320fc4d4638ab785756ee661a4192d580499adc242bddf96dd2562ac5e23",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:sofa_bed_chaise_right",
+    "name": "3-seat sofa bed with chaise (right)",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"3-seat sofa bed with chaise (right)\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "sofa",
+    "styleTags": [
+      "modern",
+      "scandinavian",
+      "living room",
+      "fabric",
+      "beige",
+      "sofa bed"
+    ],
+    "nativeDims": {
+      "w": 2.36,
+      "d": 1.53,
+      "h": 0.9
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "sofa_bed_chaise_right.glb",
+    "thumb": "thumbs/sofa_bed_chaise_right.webp",
+    "thumbSha256": "6bd6f3e50c1dc46c5a7e3cfdaa74fe2657990c9cd1539cf86b590dd15e8cc66a",
+    "provider": "own",
+    "sourceId": "sofa_bed_chaise_right",
+    "author": "3d-flat-simulator project",
+    "sha256": "f02c2068c5b1d8cfc00c20a6a33ee58665acc364fcc949774becccc2f60ea096",
+    "bytes": 90396,
+    "triangles": 3324,
+    "materials": 2,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 3324
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/sofa_bed_chaise_right.glb",
+      "sourceSha256": "637e247e2a23cce3c3985a71a2e8f30b1161aea72eb18439753f7f8e06acd687",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:sparkling_water_maker",
+    "name": "Sparkling water maker",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Sparkling water maker\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.13,
+      "d": 0.23,
+      "h": 0.44
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "sparkling_water_maker.glb",
+    "thumb": "thumbs/sparkling_water_maker.webp",
+    "thumbSha256": "302d1f96f8b5a973167c201f8b7f0c87ebc2be424e54ef7c56771378cfedc718",
+    "provider": "own",
+    "sourceId": "sparkling_water_maker",
+    "author": "3d-flat-simulator project",
+    "sha256": "8c7c9efbbd87def4fe4838e640d304eb89b94784dcd7e798c22e03a841a9d90d",
+    "bytes": 23224,
+    "triangles": 3356,
+    "materials": 5,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 3356
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/sparkling_water_maker.glb",
+      "sourceSha256": "7171519a71b94bf43cc4ef0b6fc703c48f7e53e94bcf0fdff6b35385c802e5cf",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:vanity_oak_basin_60",
+    "name": "Oak vanity unit with basin 60",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Oak vanity unit with basin 60\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "vanity",
+    "styleTags": [
+      "modern",
+      "bathroom",
+      "oak",
+      "white"
+    ],
+    "nativeDims": {
+      "w": 0.602,
+      "d": 0.475,
+      "h": 0.776
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "vanity_oak_basin_60.glb",
+    "thumb": "thumbs/vanity_oak_basin_60.webp",
+    "thumbSha256": "705f842b5abd301975a1579aaece1290ead127bd2ed79a1c1a52a82e5db2e954",
+    "provider": "own",
+    "sourceId": "vanity_oak_basin_60",
+    "author": "3d-flat-simulator project",
+    "sha256": "d69e5ab7feffc6823c3d1d46a0a58c20a25365748058319c156f6f64bdd4beaa",
+    "bytes": 63968,
+    "triangles": 4838,
+    "materials": 5,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 4838
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/vanity_oak_basin_60.glb",
+      "sourceSha256": "5d0cd53ffea87a398314204386cd456576dcc00348bf2a61c1928a9d4ec364b4",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:vanity_oak_basin_80",
+    "name": "Oak vanity unit with basin 80",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Oak vanity unit with basin 80\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "vanity",
+    "styleTags": [
+      "modern",
+      "bathroom",
+      "oak",
+      "white"
+    ],
+    "nativeDims": {
+      "w": 0.802,
+      "d": 0.475,
+      "h": 0.776
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "vanity_oak_basin_80.glb",
+    "thumb": "thumbs/vanity_oak_basin_80.webp",
+    "thumbSha256": "096af66c151a773190ba0189414334b23e4faef450c370005681a3c87e2a93ea",
+    "provider": "own",
+    "sourceId": "vanity_oak_basin_80",
+    "author": "3d-flat-simulator project",
+    "sha256": "f29dad0e19786485669b1fe62f94e57f84f80fa2fcf12c2ab92c6eaa01ea5150",
+    "bytes": 63844,
+    "triangles": 4838,
+    "materials": 5,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 4838
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/vanity_oak_basin_80.glb",
+      "sourceSha256": "8f610c7d4b49388ff3dd4b83cdb96ed53a025478527ca8283fc5bd2c0d082a8f",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:waffle_maker",
+    "name": "Waffle maker",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Waffle maker\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "kitchen",
+      "black"
+    ],
+    "nativeDims": {
+      "w": 0.28,
+      "d": 0.361,
+      "h": 0.115
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "waffle_maker.glb",
+    "thumb": "thumbs/waffle_maker.webp",
+    "thumbSha256": "b90936f79b4d10ede5ef45587f420b9578832faba180be20eb2a14697434b1ad",
+    "provider": "own",
+    "sourceId": "waffle_maker",
+    "author": "3d-flat-simulator project",
+    "sha256": "0cf0e76c9e68e092dad4c8c68f97a66f972fda0b6acea3a659110a1eafaec2db",
+    "bytes": 23100,
+    "triangles": 2608,
+    "materials": 8,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 2608
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/waffle_maker.glb",
+      "sourceSha256": "93b35781ed597900f0f6d8e6f165ff231b4c26be1dac4618cead85214cce871b",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:wall_unit_slatted_oak_180",
+    "name": "White wall unit with slatted oak doors 180",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"White wall unit with slatted oak doors 180\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "tv_unit",
+    "styleTags": [
+      "modern",
+      "scandinavian",
+      "living room",
+      "oak",
+      "white",
+      "wall-mounted"
+    ],
+    "nativeDims": {
+      "w": 1.8,
+      "d": 0.22,
+      "h": 0.38
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "wall_unit_slatted_oak_180.glb",
+    "thumb": "thumbs/wall_unit_slatted_oak_180.webp",
+    "thumbSha256": "524770ed65dde49bba1c29a05e53b11bfca82376491a26ee7d8eb40196117fcf",
+    "provider": "own",
+    "sourceId": "wall_unit_slatted_oak_180",
+    "author": "3d-flat-simulator project",
+    "sha256": "3d43f2bab27e5ad796d1f19b9c0cf8cbfc32441914e196930ce6cf1296c396bb",
+    "bytes": 131324,
+    "triangles": 4368,
+    "materials": 4,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 4368
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/wall_unit_slatted_oak_180.glb",
+      "sourceSha256": "7e1987f303f21f8edf46925f817972e722237d5bd6221af2369ef5a683e1c634",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
+    "id": "own:washing_machine_front",
+    "name": "Front-loading washing machine",
+    "source": "cc0",
+    "tier": "hd",
+    "licence": "CC0-1.0",
+    "credit": "\"Front-loading washing machine\" by 3d-flat-simulator project, own work, CC0-1.0",
+    "category": "appliance",
+    "styleTags": [
+      "modern",
+      "laundry",
+      "white"
+    ],
+    "nativeDims": {
+      "w": 0.598,
+      "d": 0.588,
+      "h": 0.845
+    },
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "front": "+z",
+    "file": "washing_machine_front.glb",
+    "thumb": "thumbs/washing_machine_front.webp",
+    "thumbSha256": "7ba8e033ca9dd4829b66c72167d8533a6abe1fd93acfff81cc3afe7b111514a2",
+    "provider": "own",
+    "sourceId": "washing_machine_front",
+    "author": "3d-flat-simulator project",
+    "sha256": "ce9292b0b59bb96053c44c2994a5faca24978f4d2d3d7b44cc7c2d74c9e726e6",
+    "bytes": 76924,
+    "triangles": 11530,
+    "materials": 12,
+    "textureMax": 1024,
+    "normalisation": {
+      "sourceFront": "+z",
+      "unitScale": 1,
+      "sourcePivot": [
+        0,
+        0,
+        0
+      ],
+      "sourceTriangles": 11530
+    },
+    "licenseEvidence": {
+      "basis": "own-work",
+      "needle": "author dedicates the model to the public domain (CC0 1.0); brand-free, logo-free, procedural or flat-colour textures",
+      "policyUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "3d-flat-simulator project",
+      "sourceFile": "scripts/models/own/washing_machine_front.glb",
+      "sourceSha256": "2eb9d1282c96c2de76966d4a5e9faa7a29110719a1550bf381292bbbfb7d7e11",
+      "checkedAt": "2026-12-22T14:37:38.064Z"
+    },
+    "retrievedAt": "2026-12-22T14:37:38.064Z"
+  },
+  {
     "id": "sketchfab:armchair_midcentury",
     "name": "Midcentury armchair",
     "source": "cc0",

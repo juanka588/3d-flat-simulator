@@ -6,7 +6,7 @@
 //     asset.version; no .env* file; `.wasm` modules are scanned for hosts too;
 //     The gitignored local product catalogue (apps/server/local-assets/..., `pnpm catalog:build`) must not be in dist either: no path under a
 //     `denyDirs` folder and no text file carrying a `denyContent` marker.
-//  3. `git ls-files` holds no model file outside apps/web/public/models and models-hd, no .env / .envrc file (except .env.example), nothing
+//  3. `git ls-files` holds no model file outside apps/web/public/models and models-hd (and scripts/models/own, the scrubbed own-work sources), no .env / .envrc file (except .env.example), nothing
 //     under the 3D-FUTURE folders, and no deny-list host outside `allowPaths`.
 // Flags: --dist <dir>, --worktree (also scan untracked, non-ignored files: for local runs before committing).
 //  4. Packages (P12, modules.md section 8.2): `--tarball <file.tgz>` (repeatable) unpacks a `pnpm pack:libs` tarball and `--dir <dir>` (repeatable)
@@ -143,7 +143,7 @@ export function scanTracked(files, cfg, read) {
       const hit = segments.some((_, i) => parts.every((p, k) => segments[i + k] === p) && i + parts.length < segments.length);
       if (hit) { problems.push(`${f}: inside forbidden folder ${d}`); break; }
     }
-    if (MODEL_EXT.test(f) && !/^apps\/web\/public\/models(-hd)?\//.test(f)) {
+    if (MODEL_EXT.test(f) && !/^(apps\/web\/public\/models(-hd)?|scripts\/models\/own)\//.test(f)) {
       if (!problems.some((p) => p.startsWith(`${f}:`))) problems.push(`${f}: model file outside apps/web/public/models`);
     }
     if (matchesAny(f, cfg.allowPaths ?? [])) continue;

@@ -93,6 +93,14 @@ describe('HD tier gate', () => {
     expect(checkModelsDir(make([hd({ credit: 'Chair, Sketchfab' })]), opts).problems[0]).toMatch(/needs an author/);
     expect(checkModelsDir(make([hd()]), { ...opts, credits: 'nothing' }).problems[0]).toMatch(/missing from docs\/MODELS-CREDITS.md/);
   });
+  it('own-work entries: CC0, basis "own-work", and no brand or product word in the entry', () => {
+    const own = (over = {}) => hd({ id: 'own:oven', provider: 'own', licence: 'CC0-1.0', credit: '"Oven" by us, own work, CC0-1.0', licenseEvidence: { basis: 'own-work', needle: 'cc0', checkedAt: '2026-12-22T10:00:00.000Z', policyUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' }, ...over });
+    const ownOpts = { ...opts, credits: '| Oven (`own:oven`) |' };
+    expect(checkModelsDir(make([own()]), ownOpts).problems).toEqual([]);
+    expect(checkModelsDir(make([own({ name: 'Bosch oven' })]), ownOpts).problems).toContain('own:oven: own-work entry carries brand or product words (bosch)');
+    expect(checkModelsDir(make([own({ licence: 'CC-BY-4.0' })]), ownOpts).problems).toContain('own:oven: own-work models are CC0-1.0');
+    expect(checkModelsDir(make([own({ licenseEvidence: { basis: 'site-policy', needle: 'x', checkedAt: 'x', url: 'x' } })]), ownOpts).problems).toContain('own:oven: own-work entries record licenseEvidence.basis "own-work"');
+  });
 });
 
 // ---- the GLBs themselves: a real (tiny) file is parsed, the catalog is not trusted ----

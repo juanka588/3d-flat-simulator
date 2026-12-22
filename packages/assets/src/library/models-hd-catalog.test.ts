@@ -27,9 +27,16 @@ describe('public/models-hd/catalog.json', () => {
     for (const e of raw) {
       expect(['CC0-1.0', 'CC-BY-4.0']).toContain(e.licence);
       const credit = String(e.credit ?? '');
-      expect(credit, String(e.id)).toMatch(/^".+" by .+, Sketchfab, CC(0|-BY)-[0-9.]+ \(https:\/\/sketchfab\.com\/3d-models\/[^)\s]+\)$/);
+      if (e.provider === 'own') {
+        // Own work: CC0, no source page, generic name; brand-free (scripts/ci/check-models.mjs and scripts/models/own.test.mjs scan the GLBs).
+        expect(e.licence, String(e.id)).toBe('CC0-1.0');
+        expect(credit, String(e.id)).toMatch(/^".+" by .+, own work, CC0-1\.0$/);
+        expect((e.licenseEvidence as { basis?: string }).basis).toBe('own-work');
+      } else {
+        expect(credit, String(e.id)).toMatch(/^".+" by .+, Sketchfab, CC(0|-BY)-[0-9.]+ \(https:\/\/sketchfab\.com\/3d-models\/[^)\s]+\)$/);
+        expect((e.licenseEvidence as { assetApiUrl?: string }).assetApiUrl).toMatch(/^https:\/\/api\.sketchfab\.com\/v3\/models\//);
+      }
       expect(credit.length).toBeLessThanOrEqual(300);
-      expect((e.licenseEvidence as { assetApiUrl?: string }).assetApiUrl).toMatch(/^https:\/\/api\.sketchfab\.com\/v3\/models\//);
     }
   });
 

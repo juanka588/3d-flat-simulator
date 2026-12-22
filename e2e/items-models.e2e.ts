@@ -261,7 +261,8 @@ test('real catalog and resolver, Pages mode: a bed product shows the committed C
 
 // ---- HD tier (M5R step 2): the real catalog, the real resolver ----
 
-const HD_DIMS = { w: 2.6, d: 1.2, h: 0.85 };
+// Proportions of sofa_curved (3.14 x 1.42 x 0.79 m, scale 0.89): the own-work chaise sofa bed (2.36 x 1.53 x 0.9 m) is a lookalike for sofas too, but would distort more than 25% here.
+const HD_DIMS = { w: 2.8, d: 1.27, h: 0.71 };
 function hdSofa(id: string, position: [number, number]) {
   const item = sofaItem(id, position);
   return { ...item, dims: HD_DIMS, product: { ...item.product, dims: HD_DIMS } };

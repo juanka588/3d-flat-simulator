@@ -62,7 +62,8 @@
   "allowFiles": [
     "**/.env.example",
     "apps/web/public/models/**/*.glb",
-    "apps/web/public/models-hd/**/*.glb"
+    "apps/web/public/models-hd/**/*.glb",
+    "scripts/models/own/*.glb"
   ],
   "denyDirs": [
     "models/local",
